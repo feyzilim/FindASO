@@ -1,0 +1,37 @@
+FindASO Source-Available License 1.0
+
+Copyright (c) FindASO contributors. All rights reserved except as granted below.
+
+1. Permission. You may read, copy, build, run and modify FindASO for your own
+projects, including commercial projects. An organization may do the same for
+its own projects through its staff and contractors working on its behalf.
+You may operate private instances on your own devices and on infrastructure
+you control, including cloud infrastructure. Keep this notice with all copies.
+
+2. Limits. You may not sell, sublicense or redistribute FindASO or a derivative,
+including source distributions, builds, application bundles and installers,
+except as allowed in section 3. You may not provide access to FindASO or its
+functionality to third parties as a hosted service, SaaS, managed installation,
+API or part of another service, whether paid or free. You may use the results
+of your internal analysis in your own projects subject to applicable third-party
+rights. An external customer is not an internal user.
+
+3. Contributions. You may fork the public upstream repository on its hosting
+platform under that platform's terms and share proposed source changes there
+to contribute to upstream. Keep this license intact. This does not permit
+publishing binary releases. By intentionally submitting a contribution for
+inclusion, you grant the project maintainers a non-exclusive, perpetual,
+worldwide, royalty-free right to use, modify and distribute that contribution
+as part of the project, including official builds under these terms.
+
+4. Other rights. These terms cover only original FindASO material. Third-party
+software, fonts, data and other materials retain their own terms. No trademark
+rights, Apple credentials or permission to access third-party services are
+granted. These terms do not limit rights granted directly by third parties or
+rights that cannot be excluded by applicable law.
+
+5. Termination and disclaimer. Permissions terminate if you breach these terms.
+To the extent allowed by applicable law, the software is provided as is, without
+warranty, including warranties of merchantability, fitness for a particular
+purpose and non-infringement. To that extent, authors and rights holders are
+not liable for claims or damages arising from use or inability to use it.

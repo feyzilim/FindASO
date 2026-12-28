@@ -1,0 +1,121 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+[[ $(uname -sm) == "Darwin arm64" ]] || { echo "Use an Apple Silicon Mac" >&2; exit 1; }
+[[ $# == 1 && $1 == local || $# == 2 && $1 == release && $2 =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "deploy/macos local | release v1.2.3" >&2; exit 2; }
+mode=$1
+export COPYFILE_DISABLE=1
+source macos/dependencies.sh
+# Clang PCM paths must have a single spelling, including in worktree builds.
+cache=$(cd "$cache" && pwd -P)
+root=$PWD
+out="$root/dist/macos"
+mkdir -p "$out"
+work=$(mktemp -d "$cache/build.XXXXXXXX")
+mounted=""
+cleanup() {
+  if [[ -n $mounted ]]; then hdiutil detach "$mounted" -quiet || return; fi
+  rm -rf -- "$work"
+}
+trap cleanup EXIT
+identity=-
+# Local builds link to upstream by default. Publishing requires an explicit target.
+repo="${FINDASO_REPO-${OPENASO_REPO-}}"
+if [[ $mode == local && -z ${FINDASO_REPO+x} && -z ${OPENASO_REPO+x} ]]; then
+  repo=feyzilim/FindASO
+fi
+export FINDASO_REPO="$repo"
+[[ -z $repo || $repo =~ ^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+$ ]] || exit 2
+profile="FindASO Local"
+version=1.0.0
+suffix=local
+bundle=app.openaso.desktop.local
+sign=(--force --options runtime --timestamp=none --sign -)
+if [[ $mode == release ]]; then
+  source macos/release.sh
+  prepare_release "$2"
+fi
+database
+if [[ $mode == release ]]; then cd "$work/source"; fi
+toolchain
+digest=$(python3 macos/source.py)
+build=$(date -u +%Y%m%d%H%M%S)
+echo "FindASO $version $mode $digest"
+web="$work/web"
+mkdir -p "$web"
+cp -R web/{package.json,package-lock.json,tsconfig.json,vite.config.ts,index.html,src,public,tests} "$web/"
+(cd "$web"; npm ci --ignore-scripts --no-audit --no-fund --prefer-offline)
+if [[ $mode == release ]]; then
+  mv "$web/node_modules" web/
+  web="$PWD/web"
+  sh deploy/test-release.sh "$version"
+else
+  npm --prefix "$web" run build
+fi
+contents="$work/image/FindASO.app/Contents"
+app="${contents%/Contents}"
+mkdir -p "$contents"
+cp -R "$pg"/{Frameworks,MacOS,Resources} "$contents/"
+bin="$contents/MacOS"
+res="$contents/Resources"
+cp -R "$web/dist" "$res/panel"
+cp LICENSE "$res/LICENSE.txt"
+python3 macos/notices.py "$web" "$pg" "$res/ThirdParty.txt"
+cp macos/Info.plist "$contents/"
+plist="$contents/Info.plist"
+plutil -replace CFBundleShortVersionString -string "$version" "$plist"
+plutil -replace CFBundleVersion -string "$build" "$plist"
+plutil -replace CFBundleIdentifier -string "$bundle" "$plist"
+plutil -replace FindASORepository -string "$repo" "$plist"
+plutil -insert FindASOSource -string "$digest" "$plist"
+mkdir -p "$work/icon.iconset"
+cp macos/icon.swift.in "$work/icon.swift"
+xcrun swiftc -module-cache-path "$cache/swift" "$work/icon.swift" -o "$work/icon"
+"$work/icon" web/public/logo.svg "$work/icon.iconset"
+iconutil -c icns "$work/icon.iconset" -o "$res/FindASO.icns"
+xcrun swiftc -swift-version 5 -target arm64-apple-macos14.0 -module-cache-path "$cache/swift" -O macos/*.swift -o "$bin/FindASO"
+CGO_ENABLED=0 go build -mod=readonly -trimpath -buildvcs=false \
+  -ldflags="-s -w -X findaso/internal/search.buildID=$digest -X 'main.desktopProfile=$profile'" -o "$bin/findaso-core" ./cmd/findaso
+python3 macos/check.py "$contents"
+for item in "$contents"/Frameworks/*.dylib "$bin"/*; do
+  [[ $item != "$bin/FindASO" ]] || continue
+  if [[ $mode == local && $item != "$bin/findaso-core" ]]; then
+    # Ad-hoc PostgreSQL and libpq have no shared Developer Team ID.
+    codesign --force --timestamp=none --sign - "$item"
+  else
+    codesign "${sign[@]}" "$item"
+  fi
+done
+codesign "${sign[@]}" "$app"
+codesign --verify --strict --deep "$app"
+go vet ./cmd/... ./internal/... ./migrations/...
+FINDASO_TEST_MAC_BIN="$bin" go test -race -count=1 ./cmd/findaso -run '^Test(Desktop.*|PanelHealthRequiresWorkersEvenWhenHTTPIsLive)$'
+ln -s /Applications "$work/image/Applications"
+file="FindASO-$suffix-macOS-arm64.dmg"
+disk="$work/$file"
+hdiutil create -quiet -volname FindASO -srcfolder "$work/image" -format UDZO "$disk"
+hdiutil verify -quiet "$disk"
+mount="$work/mounted"
+mkdir "$mount"
+hdiutil attach -quiet -nobrowse -readonly -mountpoint "$mount" "$disk"
+mounted="$mount"
+ditto "$mount/FindASO.app" "$work/Relocated FindASO.app"
+hdiutil detach -quiet "$mount"
+mounted=""
+codesign --verify --deep --strict "$work/Relocated FindASO.app"
+python3 macos/smoke.py "$work/Relocated FindASO.app"
+[[ $(python3 macos/source.py) == "$digest" ]] || { echo "Source changed during build" >&2; exit 1; }
+if [[ $mode == release ]]; then
+  publish_draft
+else
+  if [[ -e "$out/FindASO.app" ]]; then
+    old=$(mktemp -d "$cache/previous.XXXXXXXX")
+    mv "$out/FindASO.app" "$old/"
+    echo "Previous build retained in $old"
+  fi
+  mv "$app" "$out/"
+  mv "$disk" "$out/$file"
+  (cd "$out"; shasum -a 256 "$file" | tee "$file.sha256")
+  printf '%s\n' "$digest" > "$out/source.sha256"
+  echo "$out/FindASO.app"
+fi

@@ -1,0 +1,21 @@
+name: Question / Soru
+description: Get help with setup or usage. / Kurulum veya kullanım hakkında yardım alın.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check SUPPORT.md first. This form is public. Never include cookies, tokens, private app data or vulnerability details.
+
+        Önce SUPPORT.tr.md dosyasına bakın. Bu form herkese açıktır. Çerez, anahtar, özel uygulama verisi veya güvenlik açığı ayrıntısı paylaşmayın.
+  - type: textarea
+    id: question
+    attributes:
+      label: Question / Soru
+      description: Which step needs clarification? / Hangi adımın açıklanmasını istiyorsunuz?
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Setup and steps tried / Kurulum ve denediğiniz adımlar
+      description: Include your installation type and version if relevant. / Gerekiyorsa kurulum türünü ve sürümünü belirtin.

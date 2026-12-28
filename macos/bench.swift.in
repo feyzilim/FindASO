@@ -1,0 +1,24 @@
+import AppKit
+import WebKit
+
+// Run the same view without presenting a visible window or taking keyboard focus.
+let app = NSApplication.shared
+app.setActivationPolicy(.accessory)
+let panel = Panel(port: Int(CommandLine.arguments[1])!, token: readLine()!, smoke:true)
+let window = NSWindow(contentRect: NSRect(x:0,y:0,width:1180,height:790), styleMask:[.borderless], backing:.buffered, defer:false)
+window.ignoresMouseEvents = true
+window.alphaValue = 0
+window.contentView = panel.view
+if CommandLine.arguments[2] == "attached" { window.orderBack(nil) }
+panel.result = { ok in
+    if !ok { exit(1) }
+    print("ready")
+    fflush(stdout)
+    panel.result = nil
+}
+DispatchQueue.global().async {
+    _ = readLine()
+    DispatchQueue.main.async { panel.stop(); exit(0) }
+}
+panel.start()
+app.run()

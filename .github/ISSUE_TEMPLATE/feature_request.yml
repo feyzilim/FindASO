@@ -1,0 +1,27 @@
+name: Feature request / Özellik önerisi
+description: Describe a workflow you want to improve. / İyileştirmek istediğiniz iş akışını anlatın.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use fictional examples. Keep credentials and private app data out of this public form.
+
+        Kurgusal örnekler kullanın. Bu herkese açık forma erişim bilgilerinizi ve özel uygulama verilerini eklemeyin.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do? / Ne yapmak istiyorsunuz?
+      description: What makes it difficult today? / Şu anda sizi zorlayan nedir?
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would a good result look like? / Nasıl bir sonuç bekliyorsunuz?
+      description: Give one example we could test. / Test edebileceğimiz bir örnek verin.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Current workaround / Şu anki çözümünüz

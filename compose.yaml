@@ -1,0 +1,90 @@
+name: ${FINDASO_PROJECT:-findaso}
+x-program: &program
+  build:
+    context: .
+    args:
+      FINDASO_REPO: ${FINDASO_REPO-${OPENASO_REPO-feyzilim/FindASO}}
+      FINDASO_PROJECT: ${COMPOSE_PROJECT_NAME:-${FINDASO_PROJECT:-findaso}}
+  read_only: true
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+x-db: &database
+  PGHOST: db
+  PGDATABASE: openaso
+  PGSSLMODE: disable
+  PGCONNECT_TIMEOUT: "5"
+  FINDASO_PASSWORD_FILE: /run/credentials/password
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: openaso
+      POSTGRES_PASSWORD_FILE: /keys/admin/password
+    entrypoint: ["sh", "/opt/findaso/start-db.sh"]
+    volumes:
+      - data:/var/lib/postgresql/data
+      - admin:/keys/admin
+      - client:/keys/client
+      - ./deploy/start-db.sh:/opt/findaso/start-db.sh:ro
+      - ./deploy/backup.sh:/opt/findaso/backup.sh:ro
+      - ./deploy/backup.sh:/opt/openaso/backup.sh:ro
+      - ./deploy/check-db.sh:/opt/findaso/check-db.sh:ro
+      - ./backups:/backups
+    networks: [private]
+    healthcheck:
+      test: ["CMD", "sh", "/opt/findaso/check-db.sh"]
+      start_period: 10s
+      start_interval: 2s
+      interval: 15s
+      timeout: 3s
+      retries: 20
+    stop_grace_period: 1m
+  migrate:
+    <<: *program
+    command: ["migrate"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *database
+      PGUSER: postgres
+      FINDASO_CLIENT_PASSWORD_FILE: /run/client/password
+    networks: [private]
+    volumes:
+      - admin:/run/credentials:ro
+      - client:/run/client:ro
+  app:
+    <<: *program
+    ports:
+      - "127.0.0.1:${FINDASO_PORT:-${OPENASO_PORT:-8080}}:8080"
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      <<: *database
+      PGUSER: openaso
+      FINDASO_HTTP_ADDR: ":8080"
+      FINDASO_DISK_REPORT: /run/credentials/free-kib
+    volumes:
+      - client:/run/credentials:ro
+    networks: [private, default]
+    # River soft stop (65s), archive retry (15s) and final acknowledgements.
+    stop_grace_period: 100s
+    healthcheck:
+      test: ["CMD", "/findaso", "health"]
+      interval: 30s
+      timeout: 6s
+      start_interval: 2s
+      start_period: 10s
+      retries: 3
+networks:
+  private:
+    internal: true
+volumes:
+  data:
+  admin:
+  client:

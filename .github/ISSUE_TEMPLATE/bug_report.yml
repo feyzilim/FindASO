@@ -1,0 +1,52 @@
+name: Bug report / Hata bildirimi
+description: Report unexpected behavior with a reproducible example. / Tekrarlanabilir bir hata bildirin.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Use **Security → Advisories → Report a vulnerability** for security reports. See SECURITY.md if that option is missing.
+
+        Bu bildirim herkese açıktır. Güvenlik açıkları için **Security → Advisories → Report a vulnerability** yolunu kullanın. Bu seçenek yoksa SECURITY.tr.md dosyasına bakın.
+  - type: dropdown
+    id: installation
+    attributes:
+      label: Installation / Kurulum
+      options:
+        - Docker Compose
+        - macOS
+        - Both / Her ikisi
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version and operating system / Sürüm ve işletim sistemi
+      description: Use Settings → System for the build ID. / Derleme kimliği için Ayarlar → Sistem bölümüne bakın.
+      placeholder: macOS 14.7, FindASO 0.1.0
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to reproduce / Tekrarlama adımları
+      description: Use sample data. Include the market and locale when relevant. / Örnek veri kullanın. Gerekiyorsa ülke ve dili ekleyin.
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected and actual results / Beklenen ve gerçekleşen sonuç
+      description: Include only the relevant, redacted error message. / Yalnızca ilgili hata mesajını hassas bilgileri silerek ekleyin.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy / Gizlilik
+      options:
+        - label: I removed cookies, tokens, private data and raw logs. / Çerezleri, anahtarları, özel verileri ve ham günlükleri çıkardım.
+          required: true

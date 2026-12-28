@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Go, PostgreSQL and dashboard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Check Compose configuration
+        run: |
+          docker compose config --quiet
+          docker compose -f compose.test.yaml config --quiet
+      - name: Test Go with disposable PostgreSQL
+        run: docker compose -f compose.test.yaml run --rm test
+      - name: Build and test the dashboard
+        run: |
+          npm --prefix web ci --ignore-scripts --no-audit --no-fund
+          (cd web && ./node_modules/.bin/playwright install --with-deps chromium)
+          sh deploy/test-panel.sh
+      - name: Verify backup and restore safeguards
+        run: sh deploy/test-backup.sh
+      - name: Stop the disposable stack
+        if: always()
+        run: docker compose -f compose.test.yaml down
+
+  checks:
+    name: Dependencies and secrets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Scan the checked-out files and Go modules
+        run: |
+          docker run --rm -v "$PWD:/src:ro" -w /src/cmd/findaso golang:1.26-bookworm sh -ec '
+            go install github.com/zricethezav/gitleaks/v8@v8.30.0
+            gitleaks dir /src --redact=100 --no-banner --ignore-gitleaks-allow --max-archive-depth=2
+            go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+            govulncheck -scan module
+          '
+      - name: Check the dashboard lockfile
+        run: npm --prefix web audit --package-lock-only --ignore-scripts --audit-level=high
