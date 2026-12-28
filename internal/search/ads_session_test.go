@@ -70,8 +70,8 @@ func TestAdsSessionSyncAndExpiry(t *testing.T) {
 	client := &sessionClient{answer: keywordAnswer(33)}
 	s.AdsClient = client
 	for _, q := range []apple.Query{
-		{Country: "BR", Locale: "pt-BR", Term: "ansiedade"},
-		{Country: "BR", Locale: "pt-BR", Term: "terapia online"},
+		{Country: "BR", Locale: "pt-BR", Term: "aquarelas"},
+		{Country: "BR", Locale: "pt-BR", Term: "galeria online"},
 		{Country: "US", Locale: "en-US", Term: "notes"},
 	} {
 		trackedSearch(t, s, q, 1, page)
@@ -123,7 +123,7 @@ func TestAdsSessionSyncAndExpiry(t *testing.T) {
 	if v = sessionState(t, s); v.State != "active" || v.CheckedAt == nil || v.LastRunID == nil || v.LastError != "" || !v.NextAt.After(time.Now().Add(30*time.Second)) || v.NextAt.After(time.Now().Add(2*time.Minute)) {
 		t.Fatal(v)
 	}
-	if got := watchPopularity(t, p, "ansiedade", "BR"); got.Score == nil || *got.Score != 33 || *got.Source != "keyword" {
+	if got := watchPopularity(t, p, "aquarelas", "BR"); got.Score == nil || *got.Score != 33 || *got.Source != "keyword" {
 		t.Fatal(got)
 	}
 	// Not due yet.
@@ -340,7 +340,7 @@ func TestAdsSessionRetrySameBatch(t *testing.T) {
 	s, ctx := lookupSearchService(t), t.Context()
 	s.Ads.SetSessionKey([]byte("fixture-key-0123456789abcdef0123456789"))
 	check(t, s.Ads.SaveSession(ctx, 42, testAdsCookie))
-	trackedSearch(t, s, apple.Query{Country: "BR", Locale: "pt-BR", Term: "terapia"}, 1, page)
+	trackedSearch(t, s, apple.Query{Country: "BR", Locale: "pt-BR", Term: "galeria"}, 1, page)
 	client := &sessionClient{answer: status(503, "")}
 	s.AdsClient = client
 	check(t, s.SyncAdsSession(ctx))
@@ -369,7 +369,7 @@ func TestAdsSessionRetryQuota(t *testing.T) {
 				return apple.AdsResponse{Response: apple.Response{Status: 429, RetryAfter: time.Duration(seconds) * time.Second}}, nil
 			}}
 			next := func(context.Context, bool) ([]ads.SessionBatch, error) {
-				return []ads.SessionBatch{{Country: "BR", Terms: []string{"terapia"}, Probe: true}}, nil
+				return []ads.SessionBatch{{Country: "BR", Terms: []string{"galeria"}, Probe: true}}, nil
 			}
 			// A report has its own, longer wait.
 			_, err := s.Ads.Fetch(ctx, adsFetcher(func() (apple.AdsResponse, error) {
@@ -410,7 +410,7 @@ func TestAdsSessionUpgradeRetry(t *testing.T) {
 				seedDiscoverySchema(t, db, "025_difficulty_score.sql")
 				_, err := db.Exec(t.Context(), `
 					INSERT INTO ads_runs(request_key,query,request_body) VALUES
-						(decode(repeat('00',32),'hex'),'{"country":"BR","terms":["terapia"]}','{}');
+						(decode(repeat('00',32),'hex'),'{"country":"BR","terms":["galeria"]}','{}');
 					INSERT INTO http_attempts(ads_run_id,url) VALUES (1,'https://example.test');
 					INSERT INTO http_responses(attempt_id,received_at,status,content_type,body_gzip,body_sha256,error_message)
 						VALUES (1,now(),400,'application/json','x',decode(repeat('00',32),'hex'),'');

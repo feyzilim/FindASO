@@ -32,7 +32,7 @@ func TestLoopEfficiencyShares(t *testing.T) {
 			check(t, err)
 			_, err = catalog.TrackApps(ctx, p, []int64{2})
 			check(t, err)
-			trackedSearch(t, s, apple.Query{Country: "BR", Term: "calma"}, 1, detailBody(detailIDs(2), "1"))
+			trackedSearch(t, s, apple.Query{Country: "BR", Term: "cores"}, 1, detailBody(detailIDs(2), "1"))
 			// The synthetic Search was already parsed synchronously by the fixture.
 			_, err = owner.Exec(ctx, "UPDATE river_job SET state='completed',finalized_at=now() WHERE queue='fetch'")
 			check(t, err)
@@ -116,13 +116,13 @@ func TestLoopEfficiencyLateVersionClearsOnlyOpenSubtitle(t *testing.T) {
 	record("first", 1, "1")
 	_, err := p.Exec(ctx, `WITH q AS (
 		INSERT INTO subtitle_requests(track_id,country,locale,title,version,url,state)
-		VALUES (1,'BR','pt-BR','calma 1','1','test','done') RETURNING id
+		VALUES (1,'BR','pt-BR','cores 1','1','test','done') RETURNING id
 	), a AS (
 		INSERT INTO http_attempts(subtitle_id,url) SELECT id,'test' FROM q RETURNING id,subtitle_id
 	), h AS (
 		INSERT INTO http_responses(attempt_id,received_at,status,content_type,body_gzip,body_sha256,error_message)
 		SELECT id,'2020-01-01 12:00Z',200,'text/html','x',repeat('x',32)::bytea,'' FROM a RETURNING attempt_id,received_at
-	) INSERT INTO app_subtitles SELECT a.subtitle_id,h.attempt_id,h.received_at,'pt-BR','respirar' FROM h JOIN a ON a.id=h.attempt_id`)
+	) INSERT INTO app_subtitles SELECT a.subtitle_id,h.attempt_id,h.received_at,'pt-BR','desenhar' FROM h JOIN a ON a.id=h.attempt_id`)
 	check(t, err)
 	details(t, s)
 	check(t, pgx.BeginFunc(ctx, p, func(tx pgx.Tx) error {
@@ -135,8 +135,8 @@ func TestLoopEfficiencyLateVersionClearsOnlyOpenSubtitle(t *testing.T) {
 	record("late", 2, "2")
 	details(t, s)
 	assertDB(t, p, "SELECT phase='lookup' AND published AND word_refs[3] IS NULL FROM loop_detail_tasks")
-	assertDB(t, p, "SELECT subtitle_id IS NULL AND NOT ('respirar'=ANY(word_keys)) FROM loop_ready_sources WHERE generation=2")
-	assertDB(t, p, "SELECT subtitle_id IS NOT NULL AND 'respirar'=ANY(word_keys) FROM loop_ready_sources WHERE generation=1")
+	assertDB(t, p, "SELECT subtitle_id IS NULL AND NOT ('desenhar'=ANY(word_keys)) FROM loop_ready_sources WHERE generation=2")
+	assertDB(t, p, "SELECT subtitle_id IS NOT NULL AND 'desenhar'=ANY(word_keys) FROM loop_ready_sources WHERE generation=1")
 }
 
 func TestLoopEfficiencyLegacyPendingText(t *testing.T) {
@@ -147,8 +147,8 @@ func TestLoopEfficiencyLegacyPendingText(t *testing.T) {
 	check(t, err)
 	loopSynced(t, p)
 	switchLoop(t, p, true)
-	trackedSearch(t, s, apple.Query{Country: "BR", Term: "calma"}, 1, detailBody(detailIDs(1), "1"))
-	trackedSearch(t, s, apple.Query{Country: "BR", Term: "mente"}, 2, incompleteBody([]int64{2}))
+	trackedSearch(t, s, apple.Query{Country: "BR", Term: "cores"}, 1, detailBody(detailIDs(1), "1"))
+	trackedSearch(t, s, apple.Query{Country: "BR", Term: "papel"}, 2, incompleteBody([]int64{2}))
 	details(t, s)
 	dispatch(t, s)
 	dispatch(t, s)
@@ -160,7 +160,7 @@ func TestLoopEfficiencyLegacyPendingText(t *testing.T) {
 		details(t, s)
 		dispatch(t, s)
 	}
-	assertDB(t, p, "SELECT count(*)=2 AND bool_and(subtitle_id IS NULL AND 'calma'=ANY(word_keys)) FROM loop_ready_sources")
+	assertDB(t, p, "SELECT count(*)=2 AND bool_and(subtitle_id IS NULL AND 'cores'=ANY(word_keys)) FROM loop_ready_sources")
 	assertDB(t, p, "SELECT phase='subtitle_wait' AND subtitle_id=(SELECT id FROM subtitle_requests) FROM loop_detail_tasks WHERE track_id=1")
 	assertDB(t, p, "SELECT phase='lookup_wait' AND lookup_id=(SELECT id FROM lookup_runs) FROM loop_detail_tasks WHERE track_id=2")
 	assertDB(t, p, "SELECT count(*)=2 FROM loop_waiting")
@@ -184,7 +184,7 @@ func TestLoopEfficiencyNewSearchWhileWaiting(t *testing.T) {
 	details(t, s)
 	dispatch(t, s)
 	assertDB(t, p, `SELECT count(*)=2 AND bool_and(source_id=(SELECT attempt_id FROM search_runs WHERE id=$1)
-	 AND 'mente'=ANY(word_keys)) FROM loop_ready_sources`, run)
+	 AND 'papel'=ANY(word_keys)) FROM loop_ready_sources`, run)
 	assertDB(t, p, "SELECT phase='lookup_wait' AND lookup_id=(SELECT id FROM lookup_runs) FROM loop_detail_tasks WHERE track_id=1")
 	assertDB(t, p, "SELECT phase='subtitle_wait' AND subtitle_id=(SELECT id FROM subtitle_requests) FROM loop_detail_tasks WHERE track_id=2")
 	// A late version break detaches the stale page, but preserves its job.

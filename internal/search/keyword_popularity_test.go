@@ -69,34 +69,34 @@ func TestKeywordPopularityArchiveReuseAndRead(t *testing.T) {
 	s, ctx := lookupSearchService(t), t.Context()
 	p := s.pool
 	for _, q := range []apple.Query{
-		{Country: "BR", Locale: "pt-BR", Term: "terapia online"},
-		{Country: "BR", Locale: "en-GB", Term: "Terapia  Online"},
-		{Country: "BR", Locale: "pt-BR", Term: "ansiedade"},
-		{Country: "US", Locale: "en-US", Term: "terapia online"},
+		{Country: "BR", Locale: "pt-BR", Term: "galeria online"},
+		{Country: "BR", Locale: "en-GB", Term: "Galeria  Online"},
+		{Country: "BR", Locale: "pt-BR", Term: "aquarelas"},
+		{Country: "US", Locale: "en-US", Term: "galeria online"},
 	} {
 		trackedSearch(t, s, q, 1, page)
 	}
-	if v := watchPopularity(t, p, "terapia online", "BR"); v.Score != nil || v.Source != nil || v.Status != "unknown" {
+	if v := watchPopularity(t, p, "galeria online", "BR"); v.Score != nil || v.Source != nil || v.Status != "unknown" {
 		t.Fatal("popularity before any source", v)
 	}
 	targets, err := KeywordTargets(ctx, p, "BR", time.Hour, 10)
 	check(t, err)
-	if strings.Join(targets, "|") != "terapia online|ansiedade" {
+	if strings.Join(targets, "|") != "galeria online|aquarelas" {
 		t.Fatal("expected one target per keyword", targets)
 	}
 
 	calls := 0
 	client := keywordFetcher(func(q apple.KeywordQuery) (apple.AdsResponse, error) {
 		calls++
-		return keywordAnswer(26)(q)
+		return keywordAnswer(64)(q)
 	})
-	q := apple.KeywordQuery{App: 42, Country: "br", Terms: []string{"Terapia Online", "ansiedade", "terapia  online"}}
+	q := apple.KeywordQuery{App: 42, Country: "br", Terms: []string{"Galeria Online", "aquarelas", "galeria  online"}}
 	ticket, err := s.Ads.FetchKeywords(ctx, client, testAdsCookie, q)
 	check(t, err)
 	secret := "synthetic-never-store-this-session"
 	assertDB(t, p, `SELECT r.state='processing' AND r.query->>'country'='BR' AND r.query->>'app'='42'
-		AND r.query->'terms'='["terapia online","ansiedade"]'::jsonb
-		AND r.request_body::text='{"storefronts":["BR"],"terms":["terapia online","ansiedade"]}'
+		AND r.query->'terms'='["galeria online","aquarelas"]'::jsonb
+		AND r.request_body::text='{"storefronts":["BR"],"terms":["galeria online","aquarelas"]}'
 		AND (SELECT count(*) FROM river_job WHERE kind='ads_keywords_parse' AND queue='ads_keywords_parse')=1
 		AND NOT EXISTS (SELECT FROM river_job WHERE kind='ads_parse')
 		AND NOT EXISTS (SELECT FROM ads_keyword_popularity)
@@ -141,9 +141,9 @@ func TestKeywordPopularityArchiveReuseAndRead(t *testing.T) {
 		})
 	}
 	wg.Wait()
-	assertDB(t, p, `SELECT count(*)=2 AND bool_and(k.country='BR' AND k.score=26 AND k.observed_at=h.received_at)
-		AND array_agg(k.term ORDER BY k.row_number)=ARRAY['terapia online','ansiedade']
-		AND array_agg(k.keyword_key ORDER BY k.row_number)=ARRAY['terapia online','ansiedade']
+	assertDB(t, p, `SELECT count(*)=2 AND bool_and(k.country='BR' AND k.score=64 AND k.observed_at=h.received_at)
+		AND array_agg(k.term ORDER BY k.row_number)=ARRAY['galeria online','aquarelas']
+		AND array_agg(k.keyword_key ORDER BY k.row_number)=ARRAY['galeria online','aquarelas']
 		FROM ads_keyword_popularity k JOIN ads_runs r ON r.id=k.run_id JOIN http_responses h ON h.attempt_id=r.attempt_id`)
 	data, state, err := s.Ads.Report(ctx, ticket)
 	check(t, err)
@@ -158,28 +158,28 @@ func TestKeywordPopularityArchiveReuseAndRead(t *testing.T) {
 	}
 	check(t, json.Unmarshal(data, &report))
 	if state != "done" || report.Kind != "keywords" || report.Count != 2 || len(report.Rows) != 2 ||
-		report.Rows[0].Term != "terapia online" || report.Rows[0].Country != "BR" || *report.Rows[0].Score != 26 ||
+		report.Rows[0].Term != "galeria online" || report.Rows[0].Country != "BR" || *report.Rows[0].Score != 64 ||
 		bytes.Contains(data, []byte(secret)) {
 		t.Fatal(string(data))
 	}
 	saved, err := archive.Load(ctx, p, report.Attempt)
 	check(t, err)
-	original, _ := keywordAnswer(26)(apple.KeywordQuery{Terms: []string{"terapia online", "ansiedade"}})
+	original, _ := keywordAnswer(64)(apple.KeywordQuery{Terms: []string{"galeria online", "aquarelas"}})
 	if !bytes.Equal(saved.Body, original.Body) {
 		t.Fatal("original bytes changed")
 	}
 
 	// Both locales of the Brazilian keyword read the answer. Another
 	// storefront does not, and coverage still comes from reports only.
-	for _, term := range []string{"terapia online", "terapia  online"} {
+	for _, term := range []string{"galeria online", "galeria  online"} {
 		v := watchPopularity(t, p, term, "BR")
-		if v.Score == nil || *v.Score != 26 || v.Source == nil || *v.Source != "keyword" || v.Status != "measured" ||
+		if v.Score == nil || *v.Score != 64 || v.Source == nil || *v.Source != "keyword" || v.Status != "measured" ||
 			v.RunID == nil || *v.RunID != ticket.RunID || v.Observed == nil || !v.Observed.Equal(saved.ReceivedAt) ||
 			v.Month == nil || *v.Month != saved.ReceivedAt.UTC().Format("2006-01") || v.Coverage != nil {
 			t.Fatal("keyword answer not shown", v)
 		}
 	}
-	if v := watchPopularity(t, p, "terapia online", "US"); v.Score != nil || v.Source != nil || v.Status != "unknown" {
+	if v := watchPopularity(t, p, "galeria online", "US"); v.Score != nil || v.Source != nil || v.Status != "unknown" {
 		t.Fatal("answer crossed storefronts", v)
 	}
 	targets, err = KeywordTargets(ctx, p, "BR", time.Hour, 10)
@@ -192,7 +192,7 @@ func TestKeywordPopularityArchiveReuseAndRead(t *testing.T) {
 	partial, err := s.Ads.FetchKeywords(ctx, keywordFetcher(func(q apple.KeywordQuery) (apple.AdsResponse, error) {
 		q.Terms = q.Terms[:1]
 		return keywordAnswer(30)(q)
-	}), testAdsCookie, apple.KeywordQuery{App: 42, Country: "BR", Terms: []string{"ansiedade", "sem resposta"}})
+	}), testAdsCookie, apple.KeywordQuery{App: 42, Country: "BR", Terms: []string{"aquarelas", "sem resposta"}})
 	check(t, err)
 	check(t, s.Ads.Finish(ctx, partial.RunID))
 	targets, err = KeywordTargets(ctx, p, "BR", time.Hour, 10)
@@ -236,17 +236,17 @@ func TestKeywordPopularityArchiveReuseAndRead(t *testing.T) {
 // returns is not confused with the first time it was seen.
 func TestKeywordPopularityKeepsRepeatedObservations(t *testing.T) {
 	s, ctx := lookupSearchService(t), t.Context()
-	trackedSearch(t, s, apple.Query{Country: "BR", Locale: "pt-BR", Term: "ansiedade"}, 1, page)
+	trackedSearch(t, s, apple.Query{Country: "BR", Locale: "pt-BR", Term: "aquarelas"}, 1, page)
 	var runs []int64
 	for i, score := range []int{34, 41, 34, 34} {
 		// A different app context is a different request, so none is reused.
-		q := apple.KeywordQuery{App: int64(100 + i), Country: "BR", Terms: []string{"ansiedade"}}
+		q := apple.KeywordQuery{App: int64(100 + i), Country: "BR", Terms: []string{"aquarelas"}}
 		ticket, err := s.Ads.FetchKeywords(ctx, keywordAnswer(score), testAdsCookie, q)
 		check(t, err)
 		check(t, s.Ads.Finish(ctx, ticket.RunID))
 		check(t, s.Ads.Finish(ctx, ticket.RunID))
 		runs = append(runs, ticket.RunID)
-		if v := watchPopularity(t, s.pool, "ansiedade", "BR"); v.Score == nil || *v.Score != score || *v.RunID != ticket.RunID {
+		if v := watchPopularity(t, s.pool, "aquarelas", "BR"); v.Score == nil || *v.Score != score || *v.RunID != ticket.RunID {
 			t.Fatal("latest observation not shown", i, v)
 		}
 	}
@@ -261,7 +261,7 @@ func TestKeywordPopularityKeepsRepeatedObservations(t *testing.T) {
 func TestKeywordPopularityFailures(t *testing.T) {
 	s, ctx := lookupSearchService(t), t.Context()
 	p := s.pool
-	trackedSearch(t, s, apple.Query{Country: "BR", Locale: "pt-BR", Term: "ansiedade"}, 1, page)
+	trackedSearch(t, s, apple.Query{Country: "BR", Locale: "pt-BR", Term: "aquarelas"}, 1, page)
 	retry := 90 * time.Second
 	// Keyword requests never spend or delay the iTunes Search budget.
 	var budget time.Time
@@ -276,18 +276,18 @@ func TestKeywordPopularityFailures(t *testing.T) {
 		{404, `{"error":"app"}`, "failed", nil},
 		{0, `{"data":[`, "failed", context.DeadlineExceeded},
 		{200, "<!DOCTYPE html><html>Sign in</html>", "invalid", nil},
-		{200, `{"status":"success","data":[{"name":"ansiedade","popularity":500}]}`, "invalid", nil},
+		{200, `{"status":"success","data":[{"name":"aquarelas","popularity":500}]}`, "invalid", nil},
 		{200, "", "invalid", nil},
 		{200, `{"status":"success","data":[]}`, "done", nil},
 		{429, "slow down", "failed", nil},
 	} {
-		q := apple.KeywordQuery{App: int64(i + 1), Country: "BR", Terms: []string{"ansiedade"}}
+		q := apple.KeywordQuery{App: int64(i + 1), Country: "BR", Terms: []string{"aquarelas"}}
 		client := keywordFetcher(func(inner apple.KeywordQuery) (apple.AdsResponse, error) {
 			// A second command during the call must not reach Apple.
 			_, e := s.Ads.FetchKeywords(ctx, keywordFetcher(func(apple.KeywordQuery) (apple.AdsResponse, error) {
 				t.Fatal("second concurrent call")
 				return apple.AdsResponse{}, nil
-			}), testAdsCookie, apple.KeywordQuery{App: 999, Country: "BR", Terms: []string{"ansiedade"}})
+			}), testAdsCookie, apple.KeywordQuery{App: 999, Country: "BR", Terms: []string{"aquarelas"}})
 			if e == nil || !strings.Contains(e.Error(), "busy") {
 				t.Fatal(e)
 			}
@@ -353,7 +353,7 @@ func TestKeywordPopularityFailures(t *testing.T) {
 	}
 	// An invalid answer stays in the archive and can be read again later.
 	assertDB(t, p, `SELECT count(*)=3 AND bool_and(error_message<>'' AND attempt_id IS NOT NULL) FROM ads_runs WHERE state='invalid'`)
-	if v := watchPopularity(t, p, "ansiedade", "BR"); v.Score != nil || v.Status != "unknown" {
+	if v := watchPopularity(t, p, "aquarelas", "BR"); v.Score != nil || v.Status != "unknown" {
 		t.Fatal("failure became a measurement", v)
 	}
 	assertDB(t, p, `SELECT NOT EXISTS(SELECT FROM ads_keyword_popularity)

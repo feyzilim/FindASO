@@ -19,7 +19,7 @@ import (
 func detailBody(ids []int64, version string) string {
 	items := make([]string, 0, len(ids))
 	for _, id := range ids {
-		items = append(items, fmt.Sprintf(`{"kind":"software","trackId":%d,"trackName":"calma %d","version":"%s","description":"mente","trackViewUrl":"https://apps.apple.com/br/app/calma/id%d"}`, id, id, version, id))
+		items = append(items, fmt.Sprintf(`{"kind":"software","trackId":%d,"trackName":"cores %d","version":"%s","description":"papel","trackViewUrl":"https://apps.apple.com/br/app/cores/id%d"}`, id, id, version, id))
 	}
 	return fmt.Sprintf(`{"resultCount":%d,"results":[%s]}`, len(ids), strings.Join(items, ","))
 }
@@ -83,7 +83,7 @@ func detailService(t *testing.T, n int) *Service {
 			fmt.Fprint(w, detailBody(ids, "1"))
 		default:
 			id := strings.TrimPrefix(r.URL.Path, "/page/")
-			fmt.Fprintf(w, `<html lang="pt-BR"><link rel="canonical" href="https://apps.apple.com/br/app/calma/id%s"><h1>calma %s</h1><p class="subtitle">respirar %s</p>`, id, id, id)
+			fmt.Fprintf(w, `<html lang="pt-BR"><link rel="canonical" href="https://apps.apple.com/br/app/cores/id%s"><h1>cores %s</h1><p class="subtitle">desenhar %s</p>`, id, id, id)
 		}
 	}))
 	t.Cleanup(server.Close)
@@ -123,7 +123,7 @@ func TestLoopDetailsLocalHTTP(t *testing.T) {
 			loopSynced(t, p)
 			check(t, s.jobs.Start(ctx))
 			defer func() { check(t, s.jobs.Stop(context.Background())) }()
-			ticket, err := s.Start(ctx, apple.Query{Country: "BR", Term: "calma"}, Options{})
+			ticket, err := s.Start(ctx, apple.Query{Country: "BR", Term: "cores"}, Options{})
 			check(t, err)
 			state, err := s.Wait(ctx, ticket.RunID)
 			check(t, err)
@@ -169,7 +169,7 @@ func TestLoopDetailsLocalHTTP(t *testing.T) {
 			}
 			_, err = s.prepareLoop(ctx)
 			check(t, err)
-			assertDB(t, p, "SELECT count(*)=$1 AND bool_and(tokens::text NOT LIKE '%respirar%' AND tokens::text LIKE '%mente%') FROM loop_documents", n)
+			assertDB(t, p, "SELECT count(*)=$1 AND bool_and(tokens::text NOT LIKE '%desenhar%' AND tokens::text LIKE '%papel%') FROM loop_documents", n)
 			if n == 7 {
 				_, err = p.Exec(ctx, "UPDATE apple_budget SET next_at=now()")
 				check(t, err)
@@ -201,7 +201,7 @@ func TestLoopDetailsUpgrade(t *testing.T) {
 		check(t, err)
 		s, err := New(owner, testApple{})
 		check(t, err)
-		run = loopMeasurement(t, s, "seed", "", "calma", time.Now(), 200)
+		run = loopMeasurement(t, s, "seed", "", "cores", time.Now(), 200)
 	})
 	assertDB(t, p, "SELECT count(*)=1 AND bool_and(indexed_at IS NULL AND run_id=$1) FROM loop_detail_events", run)
 	s, err := New(p, testApple{})
@@ -338,7 +338,7 @@ func TestLoopDetailsNonBlockingAndFailedSubtitle(t *testing.T) {
 	assertDB(t, p, "SELECT completed_at IS NOT NULL FROM loop_rounds WHERE generation=1")
 	_, err = s.prepareLoop(ctx)
 	check(t, err)
-	assertDB(t, p, `SELECT generation=2 AND tokens::text LIKE '%mente%' AND tokens::text LIKE '%calma%' FROM loop_documents`)
+	assertDB(t, p, `SELECT generation=2 AND tokens::text LIKE '%papel%' AND tokens::text LIKE '%cores%' FROM loop_documents`)
 }
 
 func TestLoopDetailsIdentityAndLateEvidence(t *testing.T) {
@@ -356,16 +356,16 @@ func TestLoopDetailsIdentityAndLateEvidence(t *testing.T) {
 	check(t, err)
 	details(t, s)
 	assertDB(t, p, "SELECT published AND subtitle_missing FROM loop_detail_tasks")
-	loopMeasurement(t, s, "same", "", "calma 91", time.Now(), 200)
+	loopMeasurement(t, s, "same", "", "cores 91", time.Now(), 200)
 	details(t, s)
 	assertDB(t, p, "SELECT phase='done' AND published AND NOT lookup_missing FROM loop_detail_tasks")
 	loopMeasurement(t, s, "changed", "", "nova", time.Now(), 200)
 	details(t, s)
 	assertDB(t, p, "SELECT phase='lookup' AND published AND lookup_attempt IS NULL AND subtitle_id IS NULL FROM loop_detail_tasks")
-	loopMeasurement(t, s, "late", "", "calma 91", time.Now().Add(-time.Hour), 200)
+	loopMeasurement(t, s, "late", "", "cores 91", time.Now().Add(-time.Hour), 200)
 	details(t, s)
 	assertDB(t, p, "SELECT phase='lookup' AND lookup_attempt IS NULL FROM loop_detail_tasks")
-	loopMeasurement(t, s, "back", "", "calma 91", time.Now(), 200)
+	loopMeasurement(t, s, "back", "", "cores 91", time.Now(), 200)
 	details(t, s)
 	dispatch(t, s)
 	assertDB(t, p, "SELECT phase='lookup' AND due_at>now() AND lookup_attempt IS NULL FROM loop_detail_tasks")
@@ -407,13 +407,13 @@ func TestLoopDetailsCoalescedIdentity(t *testing.T) {
 			assertDB(t, p, "SELECT phase='subtitle' AND lookup_attempt IS NOT NULL FROM loop_detail_tasks")
 			when := time.Now().Add(time.Second)
 			if late {
-				loopMeasurement(t, s, "last", "", "calma 91", when.Add(time.Second), 200)
+				loopMeasurement(t, s, "last", "", "cores 91", when.Add(time.Second), 200)
 				details(t, s)
 				loopMeasurement(t, s, "middle", "", "other", when, 200)
 			} else {
 				// Identical timestamps, distinct attempts, one scheduler tick.
 				loopMeasurement(t, s, "middle", "", "other", when, 200)
-				loopMeasurement(t, s, "last", "", "calma 91", when, 200)
+				loopMeasurement(t, s, "last", "", "cores 91", when, 200)
 			}
 			details(t, s)
 			assertDB(t, p, "SELECT phase='lookup' AND lookup_attempt IS NULL AND description_id IS NULL AND identity_start=source_id FROM loop_detail_tasks")
@@ -435,8 +435,8 @@ func TestLoopDetailsPreserveCompatibleFields(t *testing.T) {
 		return tickets[0].RunID
 	}
 	first := lookup(detailBody(ids, "1"))
-	lookup(`{"resultCount":1,"results":[{"kind":"software","trackId":91,"trackName":"calma 91","version":"1"}]}`)
-	loopMeasurement(t, s, "same", "", "calma 91", time.Now(), 200)
+	lookup(`{"resultCount":1,"results":[{"kind":"software","trackId":91,"trackName":"cores 91","version":"1"}]}`)
+	loopMeasurement(t, s, "same", "", "cores 91", time.Now(), 200)
 	lookup(detailBody(nil, "1"))
 	switchLoop(t, p, true)
 	details(t, s)
@@ -449,7 +449,7 @@ func TestLoopDetailsPreserveCompatibleFields(t *testing.T) {
 	details(t, s)
 	_, err = s.prepareLoop(ctx)
 	check(t, err)
-	assertDB(t, p, `SELECT tokens::text LIKE '%mente%' FROM loop_documents WHERE track_id=91`)
+	assertDB(t, p, `SELECT tokens::text LIKE '%papel%' FROM loop_documents WHERE track_id=91`)
 }
 
 func TestLoopDetailsPriorityUntilRelease(t *testing.T) {

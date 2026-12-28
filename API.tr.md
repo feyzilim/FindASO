@@ -4,7 +4,7 @@
 
 [Kurulumdan](README.tr.md#docker-compose-ile-başlatma) sonra [yönetim paneli](http://127.0.0.1:8080) ve API aynı Go sürecinde çalışır. Oturum açma yoktur. Compose yalnızca `127.0.0.1` adresine port açar. `localhost` da kullanılabilir. Bu portu ağa veya internete açmayın.
 
-Anahtar kelimeler küçük harfle kaydedilir. Arama, takip, keşif ve Ads raporlarındaki `term` alanı bu yazımı kullanır. Türkçe için `IŞIK` → `ışık`, Brezilya Portekizcesi için `PSICÓLOGO` → `psicólogo` olur. Ham HTTP yanıtları ve uygulama başlıkları özgün haliyle saklanır.
+Anahtar kelimeler küçük harfle kaydedilir. Arama, takip, keşif ve Ads raporlarındaki `term` alanı bu yazımı kullanır. Türkçe için `IŞIK` → `ışık`, Brezilya Portekizcesi için `FOTÓGRAFO` → `fotógrafo` olur. Ham HTTP yanıtları ve uygulama başlıkları özgün haliyle saklanır.
 
 ## İlk istek
 

@@ -174,7 +174,7 @@ func TestLoopSchedulerRealPace(t *testing.T) {
 func TestLoopSchedulerToggleAndJoins(t *testing.T) {
 	ctx, s := t.Context(), lookupSearchService(t)
 	p := s.pool
-	loopMeasurement(t, s, "seed", "", "calma mente", time.Now(), 200)
+	loopMeasurement(t, s, "seed", "", "cores papel", time.Now(), 200)
 	busy, err := s.loopTick(ctx)
 	check(t, err)
 	if busy {
@@ -488,8 +488,8 @@ func TestLoopSchedulerLateShorterZero(t *testing.T) {
 			s := lookupSearchService(t)
 			ctx, p := t.Context(), s.pool
 			loopSynced(t, p)
-			loopMeasurement(t, s, "calma", "", "calma mente", time.Now().Add(-96*time.Hour), 200)
-			loopMeasurement(t, s, "mente", "", "calma mente", time.Now().Add(-95*time.Hour), 200)
+			loopMeasurement(t, s, "cores", "", "cores papel", time.Now().Add(-96*time.Hour), 200)
+			loopMeasurement(t, s, "papel", "", "cores papel", time.Now().Add(-95*time.Hour), 200)
 			_, err := AdvanceLoop(ctx, p, "BR", "pt-BR", 15, 100)
 			check(t, err)
 			switchLoop(t, p, true)
@@ -498,19 +498,19 @@ func TestLoopSchedulerLateShorterZero(t *testing.T) {
 			if !ready {
 				dispatch(t, s)
 				id = queuedLoopRun(t, s, "BR")
-				assertDB(t, p, "SELECT term='calma mente' FROM loop_candidates WHERE run_id=$1", id)
+				assertDB(t, p, "SELECT term='cores papel' FROM loop_candidates WHERE run_id=$1", id)
 			}
 			if when == "shared" {
-				ticket, err := s.Start(ctx, apple.Query{Term: "calma mente", Country: "BR"}, Options{})
+				ticket, err := s.Start(ctx, apple.Query{Term: "cores papel", Country: "BR"}, Options{})
 				check(t, err)
 				if ticket.RunID != id {
 					t.Fatal(ticket)
 				}
 				switchLoop(t, p, false)
 			}
-			loopMeasurement(t, s, "calma", "", "", time.Now().Add(-time.Hour), 200)
+			loopMeasurement(t, s, "cores", "", "", time.Now().Add(-time.Hour), 200)
 			if when == "superseded" {
-				loopMeasurement(t, s, "calma", "", "calma mente", time.Now(), 200)
+				loopMeasurement(t, s, "cores", "", "cores papel", time.Now(), 200)
 			}
 			if ready {
 				dispatch(t, s)
@@ -518,7 +518,7 @@ func TestLoopSchedulerLateShorterZero(t *testing.T) {
 				assertDB(t, p, "SELECT NOT EXISTS(SELECT FROM river_job)")
 				assertDB(t, p, "SELECT wait_reason='recheck' FROM loop_rounds WHERE completed_at IS NULL")
 				if when == "afterAdmission" {
-					loopMeasurement(t, s, "calma", "", "calma mente", time.Now(), 200)
+					loopMeasurement(t, s, "cores", "", "cores papel", time.Now(), 200)
 				}
 				busy, e := s.prepareLoop(ctx)
 				check(t, e)
@@ -527,10 +527,10 @@ func TestLoopSchedulerLateShorterZero(t *testing.T) {
 				}
 				if when == "afterAdmission" {
 					dispatch(t, s)
-					assertDB(t, p, "SELECT term='calma mente' FROM loop_candidates WHERE run_id=$1", queuedLoopRun(t, s, "BR"))
+					assertDB(t, p, "SELECT term='cores papel' FROM loop_candidates WHERE run_id=$1", queuedLoopRun(t, s, "BR"))
 					return
 				}
-				assertDB(t, p, `SELECT NOT EXISTS(SELECT FROM loop_candidates WHERE state='ready' AND term LIKE '%calma%')`)
+				assertDB(t, p, `SELECT NOT EXISTS(SELECT FROM loop_candidates WHERE state='ready' AND term LIKE '%cores%')`)
 				return
 			}
 			_, err = s.fetch(ctx, id)
@@ -540,7 +540,7 @@ func TestLoopSchedulerLateShorterZero(t *testing.T) {
 				assertDB(t, p, "SELECT NOT EXISTS(SELECT FROM http_attempts WHERE run_id=$1)", id)
 				assertDB(t, p, "SELECT max(last_slot)=0 FROM loop_turns")
 				if when == "afterCancellation" {
-					loopMeasurement(t, s, "calma", "", "calma mente", time.Now(), 200)
+					loopMeasurement(t, s, "cores", "", "cores papel", time.Now(), 200)
 					busy, e := s.prepareLoop(ctx)
 					check(t, e)
 					if !busy {
@@ -551,7 +551,7 @@ func TestLoopSchedulerLateShorterZero(t *testing.T) {
 					if next == id {
 						t.Fatal("cancelled request re-used")
 					}
-					assertDB(t, p, "SELECT term='calma mente' FROM loop_candidates WHERE run_id=$1", next)
+					assertDB(t, p, "SELECT term='cores papel' FROM loop_candidates WHERE run_id=$1", next)
 				}
 			} else {
 				assertDB(t, p, "SELECT count(*)=1 FROM http_attempts WHERE run_id=$1", id)

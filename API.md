@@ -6,7 +6,7 @@
 
 After [Docker setup](README.md#start-with-docker-compose), the [dashboard](http://127.0.0.1:8080) and API run in the same Go process. Compose publishes only to `127.0.0.1`. You can also use `localhost`. There is no login on this port. Keep it off public and shared networks.
 
-`term` is lowercase for searches, watches, discovery and Ads reports. Examples include Turkish `IŞIK → ışık` and Brazilian Portuguese `PSICÓLOGO → psicólogo`. Raw HTTP responses and app titles retain their original spelling.
+`term` is lowercase for searches, watches, discovery and Ads reports. Examples include Turkish `IŞIK → ışık` and Brazilian Portuguese `FOTÓGRAFO → fotógrafo`. Raw HTTP responses and app titles retain their original spelling.
 
 <a id="i̇lk-istek"></a>
 

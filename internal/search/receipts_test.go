@@ -85,11 +85,11 @@ func TestSearchReceiptUpgradeAndRetry(t *testing.T) {
 
 func TestSearchReceiptOnCacheHit(t *testing.T) {
 	s, ctx := lookupSearchService(t), t.Context()
-	q := apple.Query{Country: "BR", Term: "calma hoje"}
+	q := apple.Query{Country: "BR", Term: "cores hoje"}
 	id := trackedSearch(t, s, q, 1, page)
 	_, err := s.pool.Exec(ctx, "UPDATE search_runs SET reuse_until=now()+interval '1 hour' WHERE id=$1", id)
 	check(t, err)
-	q.Term = "Calma  Hoje"
+	q.Term = "Cores  Hoje"
 	opts := Options{RequestID: "b1fc939d-5080-4c64-9c43-4611ed79bb41"}
 	first, err := s.Start(ctx, q, opts)
 	check(t, err)
@@ -106,7 +106,7 @@ func TestSearchReceiptOnCacheHit(t *testing.T) {
 	}
 	r, err := s.SearchReceipt(ctx, opts.RequestID)
 	check(t, err)
-	if !r.Found || r.Term != "calma  hoje" {
+	if !r.Found || r.Term != "cores  hoje" {
 		t.Fatal(r)
 	}
 	assertDB(t, s.pool, "SELECT count(*)=1 FROM search_runs")

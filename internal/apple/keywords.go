@@ -83,11 +83,8 @@ func (q KeywordQuery) Body() ([]byte, error) {
 	return bytes.TrimSpace(buf.Bytes()), err
 }
 
-// AdsKeywordRefusal names what a 403 answer of the keyword address means,
-// from the two bodies Apple was seen to send on 23 December 2026. The
-// signed-out form comes without any session. The no-owned-app form came with
-// a working session whose Apple Ads account does not own the app. Anything
-// else is "".
+// AdsKeywordRefusal distinguishes missing authentication from app ownership
+// errors. Unknown 403 responses remain unclassified.
 func AdsKeywordRefusal(body []byte) string {
 	var page struct {
 		InternalErrorCode string `json:"internalErrorCode"`

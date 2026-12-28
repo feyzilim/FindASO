@@ -73,11 +73,11 @@ func TestLoopStoredEvidence(t *testing.T) {
 	if _, err := AdvanceLoop(ctx, p, "BR", "", 1, 1); err == nil {
 		t.Fatal("round before backfill")
 	}
-	positive := loopMeasurement(t, s, "mente", "", "calma mente terapia", now.Add(-365*24*time.Hour), 200)
-	zero := loopMeasurement(t, s, "calma", "", "", now.Add(-29*24*time.Hour), 200)
-	loopMeasurement(t, s, "calma", "", "", now, 503)
-	loopMeasurement(t, s, "terapia", "", "", now.Add(-31*24*time.Hour), 200)
-	loopMeasurement(t, s, "calma", "en-GB", "other", now, 200)
+	positive := loopMeasurement(t, s, "papel", "", "cores papel galeria", now.Add(-365*24*time.Hour), 200)
+	zero := loopMeasurement(t, s, "cores", "", "", now.Add(-29*24*time.Hour), 200)
+	loopMeasurement(t, s, "cores", "", "", now, 503)
+	loopMeasurement(t, s, "galeria", "", "", now.Add(-31*24*time.Hour), 200)
+	loopMeasurement(t, s, "cores", "en-GB", "other", now, 200)
 	check(t, HideSearch(ctx, p, 1))
 	check(t, s.Process(ctx, positive))
 	loopSynced(t, p)
@@ -96,17 +96,17 @@ func TestLoopStoredEvidence(t *testing.T) {
 	if !other.Incoming || other.Round != 0 {
 		t.Fatal(other)
 	}
-	latest := loopMeasurement(t, s, "calma", "", "novidade", now, 200)
-	loopMeasurement(t, s, "terapia", "", "", now, 200)
+	latest := loopMeasurement(t, s, "cores", "", "novidade", now, 200)
+	loopMeasurement(t, s, "galeria", "", "", now, 200)
 	got, err = AdvanceLoop(ctx, p, "BR", "", 20, 3)
 	check(t, err)
 	if !got.Incoming || got.Counts["ready"] != 4 {
 		t.Fatal(got)
 	}
-	assertDB(t, p, `SELECT state='reused' AND run_id=$1 FROM loop_candidates WHERE term='calma'`, latest)
+	assertDB(t, p, `SELECT state='reused' AND run_id=$1 FROM loop_candidates WHERE term='cores'`, latest)
 	assertDB(t, p, `SELECT released_at IS NOT NULL FROM loop_blocks WHERE run_id=$1`, zero)
 	assertDB(t, p, `SELECT NOT EXISTS(SELECT FROM loop_candidates WHERE term LIKE '%novidade%' OR term LIKE '%other%')`)
-	assertDB(t, p, `SELECT NOT EXISTS(SELECT FROM loop_candidates WHERE depth>1 AND term LIKE '%terapia%')`)
+	assertDB(t, p, `SELECT NOT EXISTS(SELECT FROM loop_candidates WHERE depth>1 AND term LIKE '%galeria%')`)
 }
 
 func TestLoopRollbackResumeAndWindow(t *testing.T) {
@@ -191,7 +191,7 @@ func TestUpgradeLoopAndInterleavedBackfill(t *testing.T) {
 				}
 				svc, err := New(owner, testApple{})
 				check(t, err)
-				loopMeasurement(t, svc, "primeiro", "", "Calma", stamp, 200)
+				loopMeasurement(t, svc, "primeiro", "", "Cores", stamp, 200)
 				loopMeasurement(t, svc, "segundo", "", "", stamp, 200)
 				check(t, HideSearch(ctx, owner, 1))
 				pending, err = legacyQueuedSearch(t, svc, apple.Query{Country: "BR", Term: "queued"})
@@ -231,7 +231,7 @@ func TestLoopBoundaryAndRestart(t *testing.T) {
 	s := lookupSearchService(t)
 	ctx, p := t.Context(), s.pool
 	loopSynced(t, p)
-	loopMeasurement(t, s, "calma", "", "", time.Now(), 200)
+	loopMeasurement(t, s, "cores", "", "", time.Now(), 200)
 	q, err := loopMarket("BR", "")
 	check(t, err)
 	tx, err := p.Begin(ctx)
@@ -245,7 +245,7 @@ func TestLoopBoundaryAndRestart(t *testing.T) {
 	// The next write must join the following round even before the first
 	// page of the old one has been prepared.
 	check(t, tx.Commit(ctx))
-	loopMeasurement(t, s, "sono", "", "sono", time.Now(), 200)
+	loopMeasurement(t, s, "selo", "", "selo", time.Now(), 200)
 	first, err := AdvanceLoop(ctx, p, "BR", "", 10, 1)
 	check(t, err)
 	if first.Phase != "complete" || first.Counts["zero"] != 1 || !first.Incoming {
@@ -263,20 +263,20 @@ func TestLoopBlockingAndReopening(t *testing.T) {
 	ctx, s := t.Context(), lookupSearchService(t)
 	p, now := s.pool, time.Now()
 	loopSynced(t, p)
-	loopMeasurement(t, s, "calma", "", "calma mente", now, 200)
-	loopMeasurement(t, s, "mente", "", "calma mente", now, 200)
+	loopMeasurement(t, s, "cores", "", "cores papel", now, 200)
+	loopMeasurement(t, s, "papel", "", "cores papel", now, 200)
 	before, err := AdvanceLoop(ctx, p, "BR", "", 12, 100)
 	check(t, err)
 	if before.Counts["ready"] != 4 {
 		t.Fatal(before)
 	}
-	loopMeasurement(t, s, "calma", "", "", now.Add(time.Second), 200)
+	loopMeasurement(t, s, "cores", "", "", now.Add(time.Second), 200)
 	during, err := AdvanceLoop(ctx, p, "BR", "", 12, 100)
 	check(t, err)
 	if during.Counts["ready"] != 1 || during.Counts["deferred"] != 3 {
 		t.Fatal(during)
 	}
-	loopMeasurement(t, s, "calma", "", "calma mente", now.Add(2*time.Second), 200)
+	loopMeasurement(t, s, "cores", "", "cores papel", now.Add(2*time.Second), 200)
 	after, err := AdvanceLoop(ctx, p, "BR", "", 12, 100)
 	check(t, err)
 	if after.Counts["ready"] != 4 || after.Counts["deferred"] != 0 {
@@ -289,8 +289,8 @@ func TestLoopCompletedRoundReopens(t *testing.T) {
 	ctx, s := t.Context(), lookupSearchService(t)
 	p, now := s.pool, time.Now()
 	loopSynced(t, p)
-	loopMeasurement(t, s, "calma", "", "calma", now, 200)
-	loopMeasurement(t, s, "calma", "", "", now.Add(time.Second), 200)
+	loopMeasurement(t, s, "cores", "", "cores", now, 200)
+	loopMeasurement(t, s, "cores", "", "", now.Add(time.Second), 200)
 	first, err := AdvanceLoop(ctx, p, "BR", "", 10, 10)
 	check(t, err)
 	if first.Phase != "complete" || first.Counts["zero"] != 1 {
@@ -301,25 +301,25 @@ func TestLoopCompletedRoundReopens(t *testing.T) {
 	if same.Round != first.Round {
 		t.Fatal(same)
 	}
-	loopMeasurement(t, s, "calma", "", "calma", now.Add(2*time.Second), 200)
+	loopMeasurement(t, s, "cores", "", "cores", now.Add(2*time.Second), 200)
 	next, err := AdvanceLoop(ctx, p, "BR", "", 10, 10)
 	check(t, err)
 	if next.Generation != 2 || next.Counts["ready"] != 1 {
 		t.Fatal(next)
 	}
 	assertDB(t, p, `SELECT count(*)=1 FROM loop_documents`)
-	assertDB(t, p, `SELECT term='calma calma' FROM loop_candidates WHERE round_id=$1 AND state='ready'`, next.Round)
+	assertDB(t, p, `SELECT term='cores cores' FROM loop_candidates WHERE round_id=$1 AND state='ready'`, next.Round)
 }
 
 func TestLoopSharesJobsAndFreezesScores(t *testing.T) {
 	ctx, s := t.Context(), lookupSearchService(t)
 	p := s.pool
 	loopSynced(t, p)
-	loopMeasurement(t, s, "seed", "", "calma mente", time.Now(), 200)
-	ticket, err := s.Start(ctx, apple.Query{Country: "BR", Term: "mente"}, Options{})
+	loopMeasurement(t, s, "seed", "", "cores papel", time.Now(), 200)
+	ticket, err := s.Start(ctx, apple.Query{Country: "BR", Term: "papel"}, Options{})
 	check(t, err)
 	add := func(app int64, score int) {
-		q := apple.KeywordQuery{App: app, Country: "BR", Terms: []string{"mente"}}
+		q := apple.KeywordQuery{App: app, Country: "BR", Terms: []string{"papel"}}
 		a, err := s.Ads.FetchKeywords(ctx, keywordAnswer(score), testAdsCookie, q)
 		check(t, err)
 		check(t, s.Ads.Finish(ctx, a.RunID))
@@ -333,7 +333,7 @@ func TestLoopSharesJobsAndFreezesScores(t *testing.T) {
 	if got.Counts["shared"] != 1 || got.Counts["ready"] != 1 {
 		t.Fatal(got)
 	}
-	assertDB(t, p, `SELECT run_id=$1 AND owner='shared' AND (origin->>'score')::int=5 FROM loop_candidates WHERE term='mente'`, ticket.RunID)
+	assertDB(t, p, `SELECT run_id=$1 AND owner='shared' AND (origin->>'score')::int=5 FROM loop_candidates WHERE term='papel'`, ticket.RunID)
 	assertDB(t, p, `SELECT count(*)=1 FROM river_job WHERE kind='search_fetch'`)
 }
 
@@ -346,8 +346,8 @@ func TestLoopInheritedExpiry(t *testing.T) {
 	s, err := New(p, testApple{})
 	check(t, err)
 	loopSynced(t, p)
-	loopMeasurement(t, s, "seed", "", "calma", time.Now(), 200)
-	zero := loopMeasurement(t, s, "calma", "", "", time.Now(), 200)
+	loopMeasurement(t, s, "seed", "", "cores", time.Now(), 200)
+	zero := loopMeasurement(t, s, "cores", "", "", time.Now(), 200)
 	first, err := AdvanceLoop(ctx, p, "BR", "", 10, 10)
 	check(t, err)
 	if first.Phase != "complete" {
@@ -359,7 +359,7 @@ func TestLoopInheritedExpiry(t *testing.T) {
 	if second.Phase != "complete" || second.Generation != 2 {
 		t.Fatal(second)
 	}
-	assertDB(t, p, `SELECT NOT EXISTS(SELECT FROM loop_candidates WHERE round_id=$1 AND term='calma')`, second.Round)
+	assertDB(t, p, `SELECT NOT EXISTS(SELECT FROM loop_candidates WHERE round_id=$1 AND term='cores')`, second.Round)
 	for _, table := range []string{"loop_search_inputs", "loop_blocks"} {
 		_, err = owner.Exec(ctx, "UPDATE "+table+" SET blocked_until=now()-interval '1 second' WHERE run_id=$1", zero)
 		check(t, err)
@@ -374,22 +374,22 @@ func TestLoopInheritedExpiry(t *testing.T) {
 	if third.Generation != 3 || third.Counts["ready"] != 1 {
 		t.Fatal(third)
 	}
-	assertDB(t, p, `SELECT term='calma' FROM loop_candidates WHERE round_id=$1 AND state='ready'`, third.Round)
+	assertDB(t, p, `SELECT term='cores' FROM loop_candidates WHERE round_id=$1 AND state='ready'`, third.Round)
 }
 
 func TestLoopSubtitleBoundToVersion(t *testing.T) {
 	s := lookupSearchService(t)
 	p, ctx := s.pool, t.Context()
-	loopMeasurement(t, s, "seed", "", "calma", time.Now(), 200)
+	loopMeasurement(t, s, "seed", "", "cores", time.Now(), 200)
 	for i, version := range []string{"1", "2"} {
 		_, err := p.Exec(ctx, `WITH q AS (
-            INSERT INTO subtitle_requests(track_id,country,locale,title,version,url) VALUES (91,'BR','pt-BR','calma',$1,'test') RETURNING id
+            INSERT INTO subtitle_requests(track_id,country,locale,title,version,url) VALUES (91,'BR','pt-BR','cores',$1,'test') RETURNING id
         ), a AS (
             INSERT INTO http_attempts(subtitle_id,url) SELECT id,'test' FROM q RETURNING id,subtitle_id
         ), h AS (
             INSERT INTO http_responses(attempt_id,received_at,status,content_type,body_gzip,body_sha256,error_message)
             SELECT id,now(),200,'text/html','x',repeat('x',32)::bytea,'' FROM a RETURNING attempt_id
-        ) INSERT INTO app_subtitles SELECT a.subtitle_id,h.attempt_id,now(),'pt-BR',$2 FROM h JOIN a ON a.id=h.attempt_id`, version, []string{"mente", "wrong"}[i])
+        ) INSERT INTO app_subtitles SELECT a.subtitle_id,h.attempt_id,now(),'pt-BR',$2 FROM h JOIN a ON a.id=h.attempt_id`, version, []string{"papel", "wrong"}[i])
 		check(t, err)
 	}
 	loopSynced(t, p)
@@ -398,7 +398,7 @@ func TestLoopSubtitleBoundToVersion(t *testing.T) {
 	if st.Counts["ready"] != 2 {
 		t.Fatal(st)
 	}
-	assertDB(t, p, `SELECT subtitle_id=1 AND tokens::text LIKE '%mente%' AND tokens::text NOT LIKE '%wrong%' FROM loop_documents`)
+	assertDB(t, p, `SELECT subtitle_id=1 AND tokens::text LIKE '%papel%' AND tokens::text NOT LIKE '%wrong%' FROM loop_documents`)
 }
 
 func TestLoopCLIValidation(t *testing.T) {

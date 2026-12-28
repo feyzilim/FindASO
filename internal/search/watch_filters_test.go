@@ -90,12 +90,12 @@ func TestWatchRankFilters(t *testing.T) {
 
 func TestFilterRankHistoryBeforeLimit(t *testing.T) {
 	ctx, s := t.Context(), lookupSearchService(t)
-	wanted := trackedSearch(t, s, apple.Query{Country: "BR", Term: "diário"}, 1, page)
-	trackedSearch(t, s, apple.Query{Country: "BR", Term: "diário pro"}, 2, `{"resultCount":1,"results":[{"trackId":72}]}`)
+	wanted := trackedSearch(t, s, apple.Query{Country: "BR", Term: "câmera"}, 1, page)
+	trackedSearch(t, s, apple.Query{Country: "BR", Term: "câmera pro"}, 2, `{"resultCount":1,"results":[{"trackId":72}]}`)
 	trackedSearch(t, s, apple.Query{Country: "BR", Term: "mobile"}, 3, page)
-	trackedSearch(t, s, apple.Query{Country: "US", Term: "diário"}, 4, page)
+	trackedSearch(t, s, apple.Query{Country: "US", Term: "câmera"}, 4, page)
 	two := 2
-	q := RankQuery{Country: "BR", Text: "DIÁRIO", Filters: KeywordFilters{
+	q := RankQuery{Country: "BR", Text: "CÂMERA", Filters: KeywordFilters{
 		Rank: MetricRange{Min: &two, Max: &two}, Popularity: MetricRange{Unknown: true}, Difficulty: MetricRange{Unknown: true},
 	}}
 	for _, market := range [][2]string{{"br", ""}, {"", "pt-BR"}, {"BR", "pt-BR"}} {

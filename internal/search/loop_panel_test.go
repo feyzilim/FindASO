@@ -110,7 +110,7 @@ func TestLoopPanelIntake(t *testing.T) {
 	p := s.pool
 	loopSynced(t, p)
 	switchLoop(t, p, true)
-	trackedSearch(t, s, apple.Query{Country: "BR", Term: "mente"}, 1, detailBody(detailIDs(2), "1"))
+	trackedSearch(t, s, apple.Query{Country: "BR", Term: "papel"}, 1, detailBody(detailIDs(2), "1"))
 	details(t, s)
 	assertDB(t, p, "SELECT count(*)=2 AND bool_and(subtitle_id IS NULL) FROM loop_ready_sources")
 	for range 2 {
@@ -161,7 +161,7 @@ func TestLoopPanelManualBeforeLoop(t *testing.T) {
 	ctx, s := t.Context(), detailService(t, 0)
 	p := s.pool
 	loopSynced(t, p)
-	for _, term := range []string{"mente", "hidden", "history"} {
+	for _, term := range []string{"papel", "hidden", "history"} {
 		trackedSearch(t, s, apple.Query{Country: "BR", Term: term}, 1, detailBody(detailIDs(1), "1"))
 	}
 	check(t, HideSearch(ctx, p, 2))
@@ -184,7 +184,7 @@ func TestLoopPanelManualBeforeLoop(t *testing.T) {
 			return err
 		}
 		var terms []loopEntry
-		for _, term := range []string{"mente", "hidden", "empty", "pending"} {
+		for _, term := range []string{"papel", "hidden", "empty", "pending"} {
 			terms = append(terms, loopEntry{Key: term, Term: term, Depth: 1})
 		}
 		return r.store(ctx, tx, terms, false)

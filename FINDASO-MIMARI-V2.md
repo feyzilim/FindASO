@@ -1,4 +1,4 @@
-# FindASO | 15 uygulamadan pazar keşfine
+# FindASO | Büyük ölçekte pazar keşfi
 
 [English](FINDASO-ARCHITECTURE-V2.md) · **Türkçe**
 
@@ -6,9 +6,9 @@
 
 **Üretim mimarisi önerisi · 22 Aralık 2026 · Tasarım aşaması**
 
-İlk ürün iki işi güvenle yapacak. Anahtar kelime sorgularının sıralamasını kaydedecek ve bulunan uygulamaların detay geçmişini tutacak. Bu iki işin ürettiği veri daha sonra 15 uygulamanın görünürlüğünü, yeni kelimeleri ve potansiyel ürün fikirlerini değerlendirmek için tekrar kullanılacak.
+İlk ürün iki işi güvenle yapacak. Anahtar kelime sorgularının sıralamasını kaydedecek ve bulunan uygulamaların detay geçmişini tutacak. Bu iki işin ürettiği veri daha sonra izlenen uygulamaların görünürlüğünü, yeni kelimeleri ve potansiyel ürün fikirlerini değerlendirmek için tekrar kullanılacak.
 
-**Temel karar** bir kelimeyi aynı mağaza, sorgu parametreleri ve zaman diliminde bir kez ölçmek. Gelen tüm sonuçlar arşivde kalır. Bir sorgu 15 uygulamanın tamamı için kanıt üretir. Portföye yarın eklenecek 16. uygulamanın geçmişi de eldeki sonuçlardan bulunabilir.
+**Temel karar** bir kelimeyi aynı mağaza, sorgu parametreleri ve zaman diliminde bir kez ölçmek. Gelen tüm sonuçlar arşivde kalır. Bir sorgu izlenen uygulamaların tamamı için kanıt üretir. Portföye sonradan eklenen bir uygulamanın geçmişi de eldeki sonuçlardan bulunabilir.
 
 [İlk tasarımdaki](SISTEM-TASARIMI.md) alan geçmişi ve ham yanıt kuralları geçerliliğini korur. Buradaki kaynak politikası, kuyruk öncelikleri ve üretim yerleşimi daha büyük kapsam için güncellendi. [Küçük sunucu hesabı](HETZNER-KAPASITE.md) ilk pilotu boyutlandırmak için kullanılabilir.
 
@@ -35,7 +35,7 @@ Her kaynağın kullanılabileceği amaçlar, saklama süresi, hesap kapsamı, AI
 | Merkez | Portföyü, sorgu takvimini, kaynak politikalarını ve ortak kotaları tutar. River işlerini üretir. | Yeni çağrı izni veremezse toplayıcılar durur. |
 | Toplayıcı kümeleri | Yetkili kaynaktan yanıt alır, yerel dayanıklı kayda yazar ve merkeze teslim eder. | Teslim edilmemiş yanıtları şifreli diskte tutar. Başka bir sunucu yarım kalan işi devralabilir. |
 | Kayıt servisi | Ham yanıtı, kaynak bilgisini ve işleme görevini PostgreSQL’de birlikte kesinleştirir. | Aynı teslimat tekrar gelirse mevcut kayıt doğrulanır ve onay yeniden gönderilir. |
-| İşleyiciler | Sıralama, uygulama sürümü ve alan geçmişi üretir. 15 kimliği aynı sonuç kümesinde arar. | Kayıtlı yanıttan çalışır. Yeniden işleme Apple kotası tüketmez. |
+| İşleyiciler | Sıralama, uygulama sürümü ve alan geçmişi üretir. Birden çok kimliği aynı sonuç kümesinde arar. | Kayıtlı yanıttan çalışır. Yeniden işleme Apple kotası tüketmez. |
 | Keşif ve analiz | Aday üretir, sorguları önceliklendirir, talep ve rekabet kanıtlarını bir araya getirir. | Toplama önceliklidir. Ağır analiz ertelenebilir. |
 | Okuma servisi | Aynı sorgu mantığını ileride REST ve MCP üzerinden sunar. | Son doğrulanmış veriyi gözlem zamanı, kaynak ve güncellik bilgisiyle döndürür. |
 
@@ -71,7 +71,7 @@ Hedef tek bir sunucu kaybında **onaylanmış yanıt kaybının sıfır olmasıd
 
 ## 5. Gerçekçi bir tarama bütçesi
 
-**Örnek varsayım** 15 uygulama, 40 mağaza, her uygulama ve mağaza için 250 kelime. 150.000 uygulama–mağaza–kelime ilişkisi var. Aynı bağlamdaki sorguların %20’si ortaksa 120.000 farklı arama kalır. Örtüşme ilk taramada ölçülür. Birden fazla dil ve sonuç limiti ayrıca hesaplanır.
+**Örnek varsayım** 10 uygulama, 60 mağaza, her uygulama ve mağaza için 250 kelime. 150.000 uygulama–mağaza–kelime ilişkisi var. Aynı bağlamdaki sorguların %20’si ortaksa 120.000 farklı arama kalır. Örtüşme ilk taramada ölçülür. Birden fazla dil ve sonuç limiti ayrıca hesaplanır.
 
 Bu havuzun tamamını günde bir kez sorgulamak, 2.400 detay çağrısıyla birlikte **122.400 çağrı/gün** gerektirir. Kesintisiz ortalama 85 çağrı/dakika, %20 güvenlik payıyla yaklaşık 107 çağrı/dakika kapasite gerekir. Bu büyüklükte yetki verilmediyse tüm kelimeler için günlük ölçüm taahhüt edilemez.
 
@@ -82,7 +82,7 @@ Bu havuzun tamamını günde bir kez sorgulamak, 2.400 detay çağrısıyla birl
 | Öncelikli portföy kelimeleri | 1.200 farklı arama, 6 saatte bir | 4.800 |
 | Dönüşümlü tarama | Diğer mevcut adaylardan günde 8.000 | 8.000 |
 | Yeni keşif | İlk kez denenecek 2.000 sorgu | 2.000 |
-| Kendi uygulamalarımız | 15 uygulama × 40 mağaza, günde bir | 600 |
+| İzlenen uygulamalar | 10 uygulama × 60 mağaza, günde bir | 600 |
 | Rakip detayları | Yeni uygulamalar ve bekleyen yenilemeler | 1.800 |
 | **Düzenli yük** | **14.800 arama ve 2.400 tekil detay** | **17.200** |
 | **Kalan pay** | Hata, doğrulama ve ani keşifler | **4.400** |
@@ -110,7 +110,7 @@ Yüksek hacimli sıralama ve gözlemler baştan [zamana göre bölümlenir](http
 
 | Kalıcı kayıt | Neden gerekli? |
 |---|---|
-| Portföy üyeliği | Apple uygulama kimliği, yetkili hesap ve üyelik tarihleriyle 15 uygulama tanımlanır. İsim değişiklikleri geçmişi bozmaz. |
+| Portföy üyeliği | Apple uygulama kimliği, yetkili hesap ve üyelik tarihleriyle uygulamalar tanımlanır. İsim değişiklikleri geçmişi bozmaz. |
 | Aday ve kökeni | Özgün ifade, dil, ülke, öneren uygulama, kaynak gözlem, üretim yöntemi, model sürümü ve maliyet saklanır. Eş adayların bütün kaynakları korunur. |
 | Sorgu ve hedef ilişkisi | Tek sorgu birçok uygulama ve projeyle ilişkilidir. Bir uygulamanın ilgilenmediği kelimede görünmesi de keşif sayılır. |
 | Görünürlük kanıtı | Ölçüm, uygulama, bulunan sıra, sınır, kaynak ve gözlem zamanı. İlk ve son görülme, en iyi sıra ve ilk 10’da bulunma oranı buradan çıkar. |
@@ -119,9 +119,9 @@ Yüksek hacimli sıralama ve gözlemler baştan [zamana göre bölümlenir](http
 
 **Keşif döngüsü**
 
-1. Kendi 15 uygulamamızın ve rakiplerin görülebilen başlıklarından ve açıklamalarından ülkeye uygun ifadeler çıkarılır. İzinli anahtar kelime ve popülerlik kaynakları eklenir. AI, mevcut gözlemlere dayanarak eş anlamlılar ve daha özel kullanıcı ihtiyaçları önerir. AI çağrıları günlük maliyet ve aday sayısı bütçesine bağlıdır.
+1. İzlenen uygulamaların ve rakiplerin görülebilen başlıklarından ve açıklamalarından ülkeye uygun ifadeler çıkarılır. İzinli anahtar kelime ve popülerlik kaynakları eklenir. AI, mevcut gözlemlere dayanarak eş anlamlılar ve daha özel kullanıcı ihtiyaçları önerir. AI çağrıları günlük maliyet ve aday sayısı bütçesine bağlıdır.
 2. Her aday önce geçmişte aranır. Güncel ve karşılaştırılabilir bir sonuç varsa yeni istek gerekmez. Büyük-küçük harf ve yazım benzerlikleri keşif için kullanılır. Farklı yazımların aynı sıralamayı ürettiği varsayılmaz.
-3. Seçilen kelime taranır ve dönen **bütün uygulamalar** kaydedilir. Sonuçtaki kimlikler portföyle eşleştirilir. Aramada hiç görülmeyen 15 uygulama için ayrı ayrı boş satırlar üretmek yerine başarılı ölçümün kapsamı ve bulunan kimlikler kullanılır.
+3. Seçilen kelime taranır ve dönen **bütün uygulamalar** kaydedilir. Sonuçtaki kimlikler portföyle eşleştirilir. Aramada hiç görülmeyen uygulamalar için ayrı ayrı boş satırlar üretmek yerine başarılı ölçümün kapsamı ve bulunan kimlikler kullanılır.
 4. İlgili rakipler ve ülkeye özgü yeni ifadeler sonraki adaylara kaynak olur. Sıralamalarda ani değişim veya sık ilk 10 görünümü yenileme sıklığını artırır. Tekrarlı ve zayıf adaylar daha seyrek sorgulanır. Aday ve ölçüm geçmişi kalır.
 
 Örnek olarak Almanya’da tek bir sorguda A uygulaması 7., B uygulaması 34. sıradaysa ikisi de kayda girer. Başarılı ve tam ilk 50 yanıtında diğerleri “ilk 50’de görülmedi” olur. Hiç test edilmemiş, ölçümü başarısız, eski ölçüm ve sonuçlarda bulunamadı ayrı durumlardır. Daha derin tarama gerektiğinde [Apple’ın 200 sonuç sınırı](https://performance-partners.apple.com/search-api) içinde ayrı bir ölçüm planlanır.
@@ -139,7 +139,7 @@ Analiz birimi aynı ihtiyacı anlatan kelime grubu ve ülkedir. Örneğin “var
 | Karşılanmamış ihtiyaç | İlk sonuçlarda eksik işlevler, zayıf yerelleştirme ve izinli yorumlarda tekrar eden sorunlar. Kanıt yetersizse “bilinmiyor” kaydedilir. |
 | Güven | Kaynak kalitesi, örneklem sayısı, veri yaşı, kapsanan ülkeler ve karşıt gözlemler. Düşük kapsama otomatik olarak düşük rekabet puanı verilmez. |
 
-Başlangıçta aynı ülke ve kategoride talebi üst %20’de, rekabeti alt %30’da olan gruplar incelemeye adaydır. Bu eşikler örnektir. En az dört haftalık veri ve birden fazla ilgili terimle desteklenmeyen fikirler araştırma listesine gider. Marka aramaları ve geçici sıçramalar ayrıca işaretlenir. Mevcut 15 uygulamayla yüksek örtüşme varsa yeni ürün yanında mevcut uygulamaya özellik veya yerelleştirme ekleme seçeneği de değerlendirilir.
+Başlangıçta aynı ülke ve kategoride talebi üst %20’de, rekabeti alt %30’da olan gruplar incelemeye adaydır. Bu eşikler örnektir. En az dört haftalık veri ve birden fazla ilgili terimle desteklenmeyen fikirler araştırma listesine gider. Marka aramaları ve geçici sıçramalar ayrıca işaretlenir. İzlenen uygulamalarla yüksek örtüşme varsa yeni ürün yanında mevcut uygulamaya özellik veya yerelleştirme ekleme seçeneği de değerlendirilir.
 
 AI her öneride hedef kullanıcıyı, problemi, ilk ürün kapsamını, güçlü rakipleri, aksi yöndeki bulguları ve kaynak ölçümleri gösterir. Yüksek puan gelir garantisi sayılmaz. Geçmiş tarihte elde olan verilerle sıralama yeniden hesaplanır. 30 ve 90 gün sonra talebin sürmesi ve yeni uygulamaların ilk 10’a girme oranı kontrol edilir. Modelin tahmini, gözlenen veriyle karışmaz.
 
@@ -149,7 +149,7 @@ AI her öneride hedef kullanıcıyı, problemi, ilk ürün kapsamını, güçlü
 
 | Sıra | Teslimat | Kabul koşulu |
 |---|---|---|
-| 1 | Arama, ham arşiv, merkezi izin, sıralama | Bir sorgu 15 kimlikle eşleşir. Boş, bozuk ve tekrarlı yanıtlar ayrılır. İki toplayıcı ortak bütçeyi aşamaz. |
+| 1 | Arama, ham arşiv, merkezi izin, sıralama | Bir sorgu birden çok kimlikle eşleşir. Boş, bozuk ve tekrarlı yanıtlar ayrılır. İki toplayıcı ortak bütçeyi aşamaz. |
 | 2 | Uygulama detayı ve alan geçmişi | Ortak hedef bir kez sorgulanır. Geç veri, kaybolan alan ve eski değere dönüş doğru kaydedilir. |
 | 3 | Ayrı sunucularda dayanıklılık doğrulaması | Yanıt sonrası bağlantı kaybı, çift teslim, disk dolması, 429, merkez kaybı ve yedekten dönüş deneyleri geçer. Onaylanmış her denemenin gövdesi geri bulunur. |
 | 4 | Kelime keşfi ve talep kaynakları | Adayların kökeni, maliyeti, kapsamı ve doğrulanma oranı hesaplanır. Veri yetkileri dışa aktarımda korunur. |

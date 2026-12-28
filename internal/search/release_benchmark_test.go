@@ -46,7 +46,7 @@ UPDATE search_runs r SET state='done',attempt_id=a.id,result_count=20 FROM http_
 INSERT INTO loop_rounds(country,locale,generation,phase) VALUES('BR','pt-BR',1,'generate');
 UPDATE loop_markets SET intake=2 WHERE country='BR' AND locale='pt-BR';
 INSERT INTO loop_documents(country,locale,generation,track_id,attempt_id,tokens)
-    SELECT 'BR','pt-BR',1,k,1,'[[["calma"]],[],[]]'::jsonb FROM generate_series(1,10000) k;
+    SELECT 'BR','pt-BR',1,k,1,'[[["cores"]],[],[]]'::jsonb FROM generate_series(1,10000) k;
 INSERT INTO loop_ready_sources(country,locale,generation,track_id,source_id,word_keys,word_refs)
     SELECT 'BR','pt-BR',2,k,1,ARRAY(SELECT 'w'||((k-1)%300)||'x'||j FROM generate_series(1,100) j),
            ARRAY[1::bigint,NULL,NULL] FROM generate_series(1,3000) k`

@@ -4,43 +4,64 @@ import (
 	"findaso/internal/apple"
 	"findaso/internal/catalog"
 	"reflect"
+	"slices"
+	"strings"
 	"testing"
 )
 
-func TestBrazilExpansion(t *testing.T) {
-	d := Discovery{91, "BR", "pt-BR", 0}
-	desc := "Você pode falar com um terapeuta de IA por texto. Ansiedade e autoestima. Como funciona. Não substitui."
-	peers := []peer{{"psicólogo", "Terapia online: Uno Psicólogo e", "Saúde mental", "10", 11}, {"terapeuta", "Terapia online: Dois Psicólogo e", "Saúde mental", "10", 12}}
-	run := func() map[string]candidate {
-		m := map[string]candidate{}
-		for _, c := range d.expand("Psicólogo online: Demo", desc, nil, peers) {
-			if _, ok := m[c.Term]; ok || c.DiscoveryScore > 100 || len(c.Sources) == 0 {
-				t.Fatal(c)
+func TestMetadataExpansion(t *testing.T) {
+	for _, tc := range []struct{ locale, title, description, phrase string }{
+		{"en-US", "Garden planner", "", "indoor garden"},
+		{"pt-BR", "Estúdio", "Fotografia profissional.", "fotografia urbana"},
+		{"tr", "IŞIK", "", "renkli ışık ayarı"},
+		{"fr-FR", "Café", "", "cafe local"},
+	} {
+		t.Run(tc.locale, func(t *testing.T) {
+			d := Discovery{Locale: tc.locale}
+			peers := []peer{
+				{"first", tc.phrase + ": Atlas", "", "10", 11},
+				{"second", tc.phrase + " - Atlas", "", "10", 12},
+				{"third", tc.phrase, "", "0", 13},
+				{"fourth", tc.phrase, "", "", 14},
 			}
-			m[c.Term] = c
-		}
-		return m
+			run := func() []candidate { return d.expand(tc.title, tc.description, nil, peers) }
+			if slices.ContainsFunc(run(), func(c candidate) bool { return c.Term == tc.phrase }) {
+				t.Fatal("unverified publishers")
+			}
+			peers[1].Developer = "20"
+			before := slices.Clone(peers)
+			got := run()
+			if !reflect.DeepEqual(got, run()) || !slices.Equal(peers, before) {
+				t.Fatal("unstable expansion or mutated input")
+			}
+			seen := map[string]candidate{}
+			for _, c := range got {
+				if _, ok := seen[c.Term]; ok || c.DiscoveryScore > 100 || len(c.Sources) == 0 || strings.Contains(c.Term, "atlas") {
+					t.Fatal(c)
+				}
+				seen[c.Term] = c
+			}
+			c := seen[tc.phrase]
+			if c.Reason != "peer" || !slices.Contains(c.Sources, "peer_title:11") || !slices.Contains(c.Sources, "peer_title:12") {
+				t.Fatal(got)
+			}
+		})
 	}
-	if run()["saúde mental"].Term != "" || run()["terapia virtual"].Term != "" {
-		t.Fatal("same developer")
+}
+
+func TestExpansionBoundaries(t *testing.T) {
+	d := Discovery{Locale: "pt-BR"}
+	peers := []peer{
+		{"atlas", "Atlas: mapas. guia para mapas", "mapas locais", "1", 11},
+		{"atlas", "Atlas: mapas. guia para mapas", "mapas locais", "2", 12},
 	}
-	peers[1].Developer = "20"
-	got := run()
-	if !reflect.DeepEqual(got, run()) {
-		t.Fatal("unstable results")
+	ai := &AIResult{State: "done", Terms: []string{"mapas", "mapas extras"}}
+	got := d.expandWithAI("Mapas", "Você. Como. www.example.org", nil, peers, ai)
+	if len(got) != 2 || got[0].Term != "mapas" || got[0].Reason != "title" || got[1].Reason != "ai" {
+		t.Fatal(got)
 	}
-	for _, term := range []string{"ansiedade", "autoestima", "terapeuta de ia", "psicóloga online", "psicologo online", "psicólogo por chat", "terapia com ia", "saúde mental"} {
-		if got[term].Term == "" {
-			t.Error(term)
-		}
-	}
-	for _, term := range []string{"você", "uma", "que", "como funciona", "não substitui", "psicólogo e", "uno", "dois"} {
-		if got[term].Term != "" {
-			t.Error(term)
-		}
-	}
-	if len(d.expand("Weather", "Weather", nil, nil)) != 1 {
-		t.Fatal("unrelated expansion")
+	if out := d.expand("Weather", "", nil, peers); len(out) != 1 || out[0].Term != "weather" {
+		t.Fatal(out)
 	}
 }
 
@@ -49,12 +70,12 @@ func TestCandidatePlanArchive(t *testing.T) {
 	d := Discovery{91, "BR", "pt-BR", 2}
 	_, err := catalog.TrackApps(ctx, s.pool, []int64{91})
 	check(t, err)
-	id := trackedSearch(t, s, apple.Query{Term: "psicólogo online", Country: "BR", Locale: "pt-BR"}, 1, `{"resultCount":2,"results":[{"trackId":91,"kind":"software","trackName":"Demo"},{"trackId":92,"kind":"software","trackName":"Psicólogo","artistId":5}]}`)
+	id := trackedSearch(t, s, apple.Query{Term: "fotógrafo online", Country: "BR", Locale: "pt-BR"}, 1, `{"resultCount":2,"results":[{"trackId":91,"kind":"software","trackName":"Demo"},{"trackId":92,"kind":"software","trackName":"Fotógrafo","artistId":5}]}`)
 	_, err = s.pool.Exec(ctx, "INSERT INTO app_discovery_searches(track_id,run_id,reason) VALUES(91,$1,'title')", id)
 	check(t, err)
 	check(t, s.ConfigureDiscovery(ctx, "once", d))
 	check(t, s.Schedule(ctx))
-	completeDiscoveryLookup(t, s, 1, `{"resultCount":1,"results":[{"trackId":91,"kind":"software","trackName":"Demo: Psicólogo online","description":"Terapeuta de IA por texto. Ansiedade."}]}`)
+	completeDiscoveryLookup(t, s, 1, `{"resultCount":1,"results":[{"trackId":91,"kind":"software","trackName":"Demo: Fotógrafo online","description":"Retratos em estúdio. Aquarelas."}]}`)
 	p, err := s.PreviewDiscovery(ctx, d)
 	check(t, err)
 	if len(p.Candidates) != 2 {

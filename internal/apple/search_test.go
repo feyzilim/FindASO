@@ -40,10 +40,10 @@ func TestQuery(t *testing.T) {
 
 func TestKeywordLowercase(t *testing.T) {
 	for _, tt := range []struct{ country, locale, in, want string }{
-		{"BR", "pt-BR", "PSICO\u0301LOGO Online", "psicólogo online"},
+		{"BR", "pt-BR", "FOTO\u0301GRAFO Online", "fotógrafo online"},
 		{"TR", "tr", "IŞIK İSTANBUL", "ışık istanbul"},
 		{"TR", "tr", "I\u0307ş TAKİBİ", "iş takibi"},
-		{"US", "en-US", "AI Therapist", "ai therapist"},
+		{"US", "en-US", "AI Illustrator", "ai illustrator"},
 		{"DE", "de-DE", "Straße PDF", "straße pdf"},
 		{"GR", "el", "ΚΟΣΜΟΣ", "κοσμος"},
 	} {
@@ -66,7 +66,7 @@ func TestMinimumKeywordLength(t *testing.T) {
 			t.Errorf("accepted short term %q", term)
 		}
 	}
-	for _, term := range []string{"ai", "3D", "12", "١٢", "iş", "e\u0301a", "a b", "睡眠"} {
+	for _, term := range []string{"ai", "3D", "12", "١٢", "iş", "e\u0301a", "a b", "照片"} {
 		if err := (Query{Term: term, Country: "US"}).Validate(); err != nil {
 			t.Errorf("rejected %q: %v", term, err)
 		}

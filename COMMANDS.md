@@ -670,7 +670,7 @@ After selecting a profile and account, use this helper with `jq` installed. It d
 bash deploy/ads-sync.sh BR 2026-11
 ```
 
-To inspect pages individually, adjust month and country below. On December 22, 2026 the US and Türkiye returned 5,000 rows on page one and 2,500 and 1,952 respectively on page two. Other markets or months can differ. Each page is saved separately. `jq` shortens terminal output only.
+Choose a country and month. Follow the pagination information in the response until all pages are saved. Each page is archived separately. `jq` only shortens the terminal output.
 
 ```bash
 bash deploy/ads-popularity.sh --country US --month 2026-11 --limit 5000 | jq 'del(.rows)'
@@ -735,10 +735,10 @@ docker compose exec -T app /findaso loop preview <<'JSON'
   "country": "BR",
   "locale": "pt-BR",
   "apps": [
-    {"track_id": 7, "title": "Calma mente", "subtitle": "Saúde", "description": ""}
+    {"track_id": 7, "title": "Cores papel", "subtitle": "Álbum", "description": ""}
   ],
-  "zeros": ["saúde", "calma mente"],
-  "scores": {"mente": 5}
+  "zeros": ["álbum", "cores papel"],
+  "scores": {"papel": 5}
 }
 JSON
 ```
@@ -748,7 +748,7 @@ Supply up to 1 MiB of UTF-8 JSON for one market, with unique positive `track_id`
 This two-page example uses Python 3 on the host to read the cursor.
 
 ```bash
-payload='{"country":"BR","locale":"pt-BR","apps":[{"track_id":7,"title":"Calma mente","subtitle":"Saúde"}]}'
+payload='{"country":"BR","locale":"pt-BR","apps":[{"track_id":7,"title":"Cores papel","subtitle":"Álbum"}]}'
 first=$(printf '%s\n' "$payload" | docker compose exec -T app /findaso loop preview --batch 3)
 printf '%s\n' "$first"
 cursor=$(printf '%s\n' "$first" | python3 -c 'import sys,json; print(json.load(sys.stdin)["cursor"])')

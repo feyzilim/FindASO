@@ -2,6 +2,11 @@
 
 [English](CHANGELOG.md) · **Türkçe**
 
+## v1.0.1
+
+- Aday üretimi tüm kategorilerde ortak uygulama metinlerine ve farklı geliştiricilerin başlıklarından alınan kanıta dayanır.
+- Örneklerde kurgu veriler kullanılır. Salt okunur zorluk karşılaştırması desteklenen tüm ülke ve dil çiftlerini kabul eder.
+
 ## v1.0.0
 
 Apple Silicon ve Docker Compose için ilk kararlı sürüm.

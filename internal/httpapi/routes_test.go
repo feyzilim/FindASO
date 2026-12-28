@@ -6,9 +6,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -33,6 +36,24 @@ func routeCall(h http.Handler, method, path, body string) *httptest.ResponseReco
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, r)
 	return w
+}
+
+func TestOffsetBounds(t *testing.T) {
+	for _, tc := range []struct {
+		raw   string
+		want  int
+		valid bool
+	}{
+		{"0", 0, true}, {"001", 1, true}, {strconv.Itoa(math.MaxInt), math.MaxInt, true},
+		{strconv.FormatUint(uint64(math.MaxInt)+1, 10), 0, false},
+		{"-0", 0, false}, {"+1", 0, false}, {"-1", 0, false}, {"", 0, false}, {" 1", 0, false},
+	} {
+		req := routeRequest{query: url.Values{"offset": {tc.raw}}}
+		got, err := req.offset()
+		if got != tc.want || (err == nil) != tc.valid {
+			t.Errorf("offset %q returned %d, %v", tc.raw, got, err)
+		}
+	}
 }
 
 func TestRouteValidationBeforeDatabase(t *testing.T) {

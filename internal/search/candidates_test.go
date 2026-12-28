@@ -109,11 +109,11 @@ func TestDiscoveryKeepsSpecificPhrasesBeforeBroadWords(t *testing.T) {
 func TestDiscoveryLowercaseAcrossSources(t *testing.T) {
 	d := Discovery{Locale: "pt-BR"}
 	terms := []popularityTerm{
-		{Term: "TERAPIA ONLINE", RunID: 7},
-		{Term: "SESSÕES DE TERAPIA", RunID: 8},
-		{Term: "SAÚDE MENTAL", RunID: 9},
+		{Term: "GALERIA ONLINE", RunID: 7},
+		{Term: "PINTURA DE GALERIA", RunID: 8},
+		{Term: "ÁLBUM URBANO", RunID: 9},
 	}
-	got := d.candidates("Terapia Online", "Saúde Mental. Diário Pessoal. OCR.", terms)
+	got := d.candidates("Galeria Online", "Álbum Urbano. Câmera Digital. OCR.", terms)
 	seen := map[string]string{}
 	for _, c := range got {
 		if c.Term != strings.ToLower(c.Term) || seen[c.Term] != "" {
@@ -122,9 +122,9 @@ func TestDiscoveryLowercaseAcrossSources(t *testing.T) {
 		seen[c.Term] = c.Reason
 	}
 	for term, reason := range map[string]string{
-		"terapia online": "title_ads", "terapia": "title",
-		"sessões de terapia": "related_ads", "saúde mental": "description_ads",
-		"diário pessoal": "description", "ocr": "description",
+		"galeria online": "title_ads", "galeria": "title",
+		"pintura de galeria": "related_ads", "álbum urbano": "description_ads",
+		"câmera digital": "description", "ocr": "description",
 	} {
 		if seen[term] != reason {
 			t.Fatal(term, reason, got)

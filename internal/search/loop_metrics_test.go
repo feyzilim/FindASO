@@ -13,7 +13,7 @@ func TestLoopMetricsArrivals(t *testing.T) {
 	p, trace := traceLoopReads(t, s.pool)
 	loopSynced(t, p)
 	now := time.Now()
-	run := loopMeasurement(t, s, "positive", "", "calma", now.Add(-time.Hour), 200)
+	run := loopMeasurement(t, s, "positive", "", "cores", now.Add(-time.Hour), 200)
 	check(t, s.Process(ctx, run)) // replay cannot increase the denominator
 	loopMeasurement(t, s, "zero", "", "", now.Add(-2*time.Hour), 200)
 	loopMeasurement(t, s, "old", "", "", now.Add(-25*time.Hour), 200)
@@ -81,9 +81,9 @@ func TestLoopMetricsWordAgeUpgrade(t *testing.T) {
 		check(t, err)
 		s, err := New(db, testApple{})
 		check(t, err)
-		run := loopMeasurement(t, s, "seed", "", "calma", time.Now(), 200)
+		run := loopMeasurement(t, s, "seed", "", "cores", time.Now(), 200)
 		_, err = db.Exec(ctx, `INSERT INTO loop_ready_sources(country,locale,generation,track_id,source_id,word_refs,word_keys,ready_at)
-			SELECT 'BR','pt-BR',1,91,attempt_id,ARRAY[attempt_id,NULL,NULL],ARRAY['calma','sono'],now()-interval '4 hours'
+			SELECT 'BR','pt-BR',1,91,attempt_id,ARRAY[attempt_id,NULL,NULL],ARRAY['cores','selo'],now()-interval '4 hours'
 			FROM search_runs WHERE id=$1`, run)
 		check(t, err)
 	})
@@ -117,13 +117,13 @@ func TestLoopMetricsWordAgeUpgrade(t *testing.T) {
 		check(t, err)
 	}
 	verify(4, 2)
-	update(3, "calma", "sono")
+	update(3, "cores", "selo")
 	verify(4, 2)
-	update(2, "novo", "calma")
+	update(2, "novo", "cores")
 	verify(4, 2)
-	loopMeasurement(t, s, "calma", "", "", time.Now(), 200)
-	verify(2, 1) // the replacement word did not inherit sono's clock
-	update(1, "calma", "sono")
+	loopMeasurement(t, s, "cores", "", "", time.Now(), 200)
+	verify(2, 1) // the replacement word did not inherit selo's clock
+	update(1, "cores", "selo")
 	verify(1, 1) // reintroduced after removal
 	_, err = p.Exec(ctx, "UPDATE loop_ready_sources SET description_id=source_id")
 	check(t, err)

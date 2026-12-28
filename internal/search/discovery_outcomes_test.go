@@ -63,9 +63,9 @@ func TestDiscoveryAdsIndependentOfSearchOutcome(t *testing.T) {
 	queued := queueDiscoveryTerm(t, s, d, "caderno")
 	cancelled := queueDiscoveryTerm(t, s, d, "notes")
 	failed := queueDiscoveryTerm(t, s, d, "agenda")
-	invalid := queueDiscoveryTerm(t, s, d, "calma")
-	empty := queueDiscoveryTerm(t, s, d, "diário")
-	want := []string{"caderno", "notes", "agenda", "calma", "diário"}
+	invalid := queueDiscoveryTerm(t, s, d, "cores")
+	empty := queueDiscoveryTerm(t, s, d, "câmera")
+	want := []string{"caderno", "notes", "agenda", "cores", "câmera"}
 	assertTargets("BR", want...)
 	_, err = s.Cancel(ctx, cancelled)
 	check(t, err)

@@ -140,7 +140,7 @@ func TestDrainDuringAdsAdmission(t *testing.T) {
 			client := &sessionClient{answer: keywordAnswer(33)}
 			check(t, drainAtLock(t, s.pool, "SELECT pg_advisory_xact_lock(651239902)", func(job context.Context) error {
 				return s.Ads.SyncSession(job, client, func(context.Context, bool) ([]ads.SessionBatch, error) {
-					return []ads.SessionBatch{{Country: "BR", Terms: []string{"calma"}}}, nil
+					return []ads.SessionBatch{{Country: "BR", Terms: []string{"cores"}}}, nil
 				})
 			}))
 			if client.calls() != 0 {

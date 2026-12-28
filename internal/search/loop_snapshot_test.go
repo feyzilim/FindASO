@@ -19,7 +19,7 @@ func TestLoopRankReplayAfterFreeze(t *testing.T) {
 	p := databaseSeeded(t, func(owner *pgxpool.Pool) { db = owner })
 	s, err := New(p, detailClient{})
 	check(t, err)
-	trackedSearch(t, s, apple.Query{Country: "BR", Term: "legacy"}, 1, `{"resultCount":1,"results":[{"trackId":91,"trackName":"calma","version":"1","description":"later"}]}`)
+	trackedSearch(t, s, apple.Query{Country: "BR", Term: "legacy"}, 1, `{"resultCount":1,"results":[{"trackId":91,"trackName":"cores","version":"1","description":"later"}]}`)
 	// Model a pre-007 rank followed by replay of that receipt in the next intake.
 	_, err = db.Exec(ctx, `UPDATE catalog_loop_inputs SET generation=2 WHERE kind='app';
  INSERT INTO catalog_loop_inputs(attempt_id,track_id,country,locale,generation,observed_at,kind)
@@ -31,7 +31,7 @@ func TestLoopRankReplayAfterFreeze(t *testing.T) {
 			if err != nil {
 				return err
 			}
-			if len(docs) != 1 || docs[0].Description != desc || docs[0].Title != "calma" {
+			if len(docs) != 1 || docs[0].Description != desc || docs[0].Title != "cores" {
 				t.Fatalf("generation %d: %+v", i+1, docs)
 			}
 		}
@@ -44,7 +44,7 @@ func TestLoopPausedSubtitleSharesParserCommit(t *testing.T) {
 	defer cancel()
 	var db *pgxpool.Pool
 	p := databaseSeeded(t, func(owner *pgxpool.Pool) { db = owner })
-	page := apple.ProductPage{ID: 91, Country: "BR", Locale: "pt-BR", Title: "calma", Link: "https://apps.apple.com/br/app/calma/id91"}
+	page := apple.ProductPage{ID: 91, Country: "BR", Locale: "pt-BR", Title: "cores", Link: "https://apps.apple.com/br/app/cores/id91"}
 	var original int64
 	check(t, pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
 		id, _, err := catalog.RequestLoopSubtitle(ctx, tx, page, "1", nil)
@@ -56,7 +56,7 @@ func TestLoopPausedSubtitleSharesParserCommit(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		body := `<html lang="pt-BR"><link rel="canonical" href="` + page.URL() + `"><h1>calma</h1><p class="subtitle">now</p>`
+		body := `<html lang="pt-BR"><link rel="canonical" href="` + page.URL() + `"><h1>cores</h1><p class="subtitle">now</p>`
 		if err = archive.Save(ctx, tx, a, archive.Response{Status: 200, Body: []byte(body)}); err != nil {
 			return err
 		}

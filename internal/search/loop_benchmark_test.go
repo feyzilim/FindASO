@@ -29,23 +29,23 @@ func loopFixture(name string) LoopInput {
 	case "large":
 		in.Apps = nil
 		for i := range 1000 {
-			in.Apps = append(in.Apps, LoopApp{ID: int64(i + 1), Title: fmt.Sprintf("calma mente app%04d", i),
-				Subtitle:    fmt.Sprintf("saúde mental grupo%03d", i%10),
-				Description: strings.Repeat("respiração profunda. sono tranquilo e meditação. ", 12)})
+			in.Apps = append(in.Apps, LoopApp{ID: int64(i + 1), Title: fmt.Sprintf("cores papel app%04d", i),
+				Subtitle:    fmt.Sprintf("álbum urbano grupo%03d", i%10),
+				Description: strings.Repeat("fotografia colorida. selo antigo e desenho. ", 12)})
 		}
 	case "shared":
 		in.Apps = nil
 		for i := range 100 {
 			// Common words plus app-specific words with different support.
-			in.Apps = append(in.Apps, LoopApp{ID: int64(i + 1), Title: fmt.Sprintf("calma mente app%04d", i),
-				Subtitle: fmt.Sprintf("saúde mental grupo%03d", i%10), Description: "respiração profunda. sono tranquilo e meditação"})
+			in.Apps = append(in.Apps, LoopApp{ID: int64(i + 1), Title: fmt.Sprintf("cores papel app%04d", i),
+				Subtitle: fmt.Sprintf("álbum urbano grupo%03d", i%10), Description: "fotografia colorida. selo antigo e desenho"})
 		}
 	case "ja":
 		in.Country, in.Locale = "JP", "ja"
-		in.Apps[0].Title = strings.Repeat("睡眠記録。健康管理。", 50)
+		in.Apps[0].Title = strings.Repeat("写真記録。画像編集。", 50)
 	case "th":
 		in.Country, in.Locale = "TH", "th"
-		in.Apps[0].Title = strings.Repeat("บันทึกสุขภาพ. ", 50)
+		in.Apps[0].Title = strings.Repeat("บันทึกรูปภาพ. ", 50)
 	}
 	return in
 }

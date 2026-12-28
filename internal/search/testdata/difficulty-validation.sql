@@ -1,4 +1,4 @@
--- Read-only BR pilot. Select one starting observation per actual watch.
+-- Read-only validation. Pass psql -v country=US -v locale=en-US. Select one starting observation per actual watch.
 -- Compare predictions on the same starting apps. No extra storefront calls.
 WITH measurements AS MATERIALIZED (
     SELECT DISTINCT ON (coalesce(w.alias_of,w.id), (h.received_at AT TIME ZONE 'UTC')::date)
@@ -15,7 +15,7 @@ WITH measurements AS MATERIALIZED (
             WHERE (item->>'subtitle_at')::timestamptz>h.received_at)
         ORDER BY kd.id LIMIT 1
     ) d ON true
-    WHERE w.country='BR' AND w.locale='pt-BR' AND d.difficulty IS NOT NULL
+    WHERE w.country=upper(:'country') AND w.locale=:'locale' AND d.difficulty IS NOT NULL
     ORDER BY 1,(h.received_at AT TIME ZONE 'UTC')::date,at_time,r.id
 ), starts AS (
     SELECT DISTINCT ON (watch) * FROM measurements ORDER BY watch,at_time LIMIT 50

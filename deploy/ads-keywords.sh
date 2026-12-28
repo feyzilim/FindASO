@@ -5,7 +5,7 @@
 # Pipe the Cookie header of your own signed-in app-ads.apple.com session on
 # stdin. It crosses into the CLI over stdin only and is never stored.
 #   pbpaste | bash deploy/ads-keywords.sh BR
-#   pbpaste | bash deploy/ads-keywords.sh BR --term "terapia online" --term ansiedade
+#   pbpaste | bash deploy/ads-keywords.sh BR --term "galeria online" --term aquarelas
 set +x
 set -euo pipefail
 cd "$(dirname "$0")/.."

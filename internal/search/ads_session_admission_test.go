@@ -52,7 +52,7 @@ func TestAdsSessionChangeAtAdmission(t *testing.T) {
 				if !tc.admitted {
 					change()
 				}
-				return []ads.SessionBatch{{Country: "BR", Terms: []string{"calma"}}}, nil
+				return []ads.SessionBatch{{Country: "BR", Terms: []string{"cores"}}}, nil
 			}))
 			if tc.replace {
 				assertDB(t, s.pool, `SELECT state='active' AND app_id=42 AND checked_at IS NULL
@@ -83,7 +83,7 @@ func TestAdsSessionChangeAtAdmission(t *testing.T) {
 			if tc.replace {
 				fresh := &sessionClient{answer: keywordAnswer(20)}
 				check(t, s.Ads.SyncSession(ctx, fresh, func(context.Context, bool) ([]ads.SessionBatch, error) {
-					return []ads.SessionBatch{{Country: "BR", Terms: []string{"mente"}}}, nil
+					return []ads.SessionBatch{{Country: "BR", Terms: []string{"papel"}}}, nil
 				}))
 				if fresh.calls() != 1 || fresh.cookies[0] != replacement {
 					t.Fatal("the next request did not use the replacement session")
