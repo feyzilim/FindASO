@@ -120,7 +120,7 @@ func TestLoopTargetSeedAndDetails(t *testing.T) {
 		}
 	}
 	seed(true)
-	trackedSearch(t, s, apple.Query{Country: "BR", Term: "calma"}, 1, detailBody(detailIDs(1), "1"))
+	trackedSearch(t, s, apple.Query{Country: "BR", Term: "cores"}, 1, detailBody(detailIDs(1), "1"))
 	trackedSearch(t, s, apple.Query{Country: "JP", Term: "なし"}, 1, detailBody(nil, "1"))
 	seed(true)
 	trackedSearch(t, s, apple.Query{Country: "JP", Term: "写真編集"}, 2, detailBody(detailIDs(1), "1"))

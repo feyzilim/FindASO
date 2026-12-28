@@ -208,6 +208,8 @@ Bu komutlar yalnızca yerel veritabanını kullanır. Apple isteği veya kuyruk 
 
 Seçilen uygulamada önce başlık ve alt başlık tekilleri, sonra aynı alanlardaki doğal ikililer, başlık üçlüleri ve açıklama tekilleri araştırılır. İzin varsa AI önerileri, ardından kalan kombinasyonlar gelir. Genel keşif arşivdeki tüm uygulamaları ve kelimeleri kullanır. En çok 30 karakterlik ifadelerde tekrar mümkündür. Aynı pazarda olumlu sonuç süresiz kullanılır. Sıfır sonuç içeren bitişik diziler 30 gün elenir.
 
+Tek uygulama için aday önizlemesinde, diğer uygulamalardan gelen yeni bir ifade en az iki farklı ve kimliği bilinen geliştiricinin uygulama başlıklarında geçmelidir. Seçilen uygulamanın başlığıyla veya açıklamasındaki uygun ifadelerle anlamlı bir sözcük paylaşmalıdır. Bu kural tüm kategori ve pazarlarda aynıdır. Aksanlı ve aksansız yazımların arama geçmişleri ayrı tutulur.
+
 Her ülke ve dilde 10 yeni arama yapılır. Arşiv ve paylaşılan aramalar sayılmaz. İlk grup US, GB, CN, JP, BR, RU, DE, IN, VN, FR sırasındadır. Diğer ülkeler koda göre sıralanır. Her onluda önce varsayılan, sonra ek diller gelir. Aynı yerelleştirmedeki adaylar paylaşılır. Sıralama ve eleme ülkeye özgüdür. Yeni aday bulunmadığında keşif veri bekler.
 
 PostgreSQL her keşfin konumunu ve arama bağlantılarını saklar. Ek yazma maliyeti karşılığında yeniden başlatmada ilerleme kaybolmaz. Arama ve ayrıntı işleri River kuyruğunu ve ortak kotayı kullanır. [API](API.tr.md#kelime-keşfi) ve [MCP](MCP.tr.md) aynı yönetim kurallarını uygular.
@@ -219,7 +221,7 @@ PostgreSQL her keşfin konumunu ve arama bağlantılarını saklar. Ek yazma mal
 - Üretici başlık, alt başlık ve açıklamayı ayrı işler. Yerel küçük harf dönüşümünü ve NFC normalleştirmesini uygular. Sayıları, kısa sözcükleri ve tekrarları korur. [Yerel sözlükler](internal/search/worddata/README.tr.md) Japonca, Çince ve Tayca sözcükleri ayırır. Bu dillerde yerel yazı bitişik, iki Latin sözcüğü boşluklu yazılır. Boşluklar dahil sınır 30 Unicode kod noktasıdır.
 - Önce tüm tekiller, sonra ikililer ve daha uzun diziler üretilir. Aynı uzunlukta bitişik doğal ifadeler başlık, alt başlık, açıklama sırasıyla gelir. Noktalama, satır ve alan sınırları doğal ifadeyi keser. Birden çok uygulama aynı doğal ifadeyi içeriyorsa en güçlü alandaki farklı uygulama sayısı yüksek olan önce gelir. Eşitliği normalleştirilmiş anahtar çözer.
 - Diğer sıralamalarda bütün sözcüklerin en az bir uygulamada birlikte bulunması gerekir. Aynı sözcük bir kez geçse de tekrar kullanılabilir. Uygulama desteği yüksek diziler önce gelir. Eşitlikte tam puanı 5 üzerindeki ifade öne alınır. Puanı 5 olan veya puanı eksik olup son sözcük çıkarılınca puanı 5 olan ifade sona bırakılır. Kalan eşitliği sözcük anahtarlarının sırası çözer.
-- `zeros` listesi yalnızca ilgili ülke ve dilin halen geçerli boş aramalarını içerir. Üretici boş sonuç veren ifadenin kendisini `zero: true` ile gösterir. Yalnız aynı sözcükleri aynı sırada yan yana içeren daha uzun diziler elenir. Örneğin `calma mente` boşsa `mente calma` üretilebilir. Puan ve arama hatası eleme kanıtı oluşturmaz. Şimdilik 30 günlük geçerliliği girdi hazırlayan taraf belirler.
+- `zeros` listesi yalnızca ilgili ülke ve dilin halen geçerli boş aramalarını içerir. Üretici boş sonuç veren ifadenin kendisini `zero: true` ile gösterir. Yalnız aynı sözcükleri aynı sırada yan yana içeren daha uzun diziler elenir. Örneğin `cores papel` boşsa `papel cores` üretilebilir. Puan ve arama hatası eleme kanıtı oluşturmaz. Şimdilik 30 günlük geçerliliği girdi hazırlayan taraf belirler.
 - Bellekte sabit sözlük, uygulama bağları, tek uzunluğun doğal ifadeleri ve sınırlı bir çıktı sayfası tutulur. Aynı derinlikte farklı sözcük ayrımlarıyla yazılan aynı metin tek sorguda birleştirilir. Daha kısa geçerli ayrım varsa önce o kullanılır. Devam bilgisi yalnız aynı girdi ve üreteç sürümüyle geçerlidir.
 
 ### PostgreSQL'de keşif turu
@@ -409,7 +411,7 @@ docker compose -f compose.test.yaml run --rm -e FINDASO_TEST_REAL_WAIT=1 test go
 
 **İş kuyruğu → Apple Ads** ve API kayıtlı raporları listeler, açar ve arşivden yeniden işler. Yeni rapor almak için `bash deploy/ads-sync.sh BR 2026-11` gibi bir komutu Ads erişimi yapılandırılmış ana makinede çalıştırın. Tarayıcıya veya HTTP API’sine erişim belirteci göndermeyin. Kelimeye özel sorgu da aynı kurala uyar: `pbpaste | bash deploy/ads-keywords.sh BR` komutu oturum çerezini yalnızca standart girdiden alır. Komut çerezi bayrakla, ortam değişkeniyle veya iş yüküyle almaz ve hiçbir yere kaydetmez.
 
-23 Aralık 2026’da kullanıcının isteğiyle bir istisna eklendi: kelime sorgusunun oturum çerezi panelden girilip saklanabilir ve servis onu arka planda kullanır. Neden: çerezi her seferinde komutla vermek kelime puanlarının sürekli güncel kalmasını engelliyordu ve oturumun bittiği ancak komut hata verince anlaşılıyordu. Getiri: izlenen kelimeler kendiliğinden sorulur, oturumun durumu **Ayarlar → Genel** bölümünde görünür. Süresi dolan oturum için diğer ekranlardaki uyarı bu bölüme götürür. Maliyet: FindASO ilk kez bir erişim bilgisi saklar. Bu bilgi Apple Ads hesabının web oturumudur ve ele geçiren kişi hesapta işlem yapabilir.
+Otomatik kelime sorguları için Apple Ads web oturumunu **Ayarlar → Genel** bölümünde kaydedebilirsiniz. Oturum süresi dolduğunda uyarılar bu ekrana yönlendirir. Oturum çerezini hesabınıza erişim sağlayan bir parola gibi koruyun. Çerezi ele geçiren kişi hesabınızda işlem yapabilir.
 
 Sınırlar şunlardır. Çerez `ads_session` tablosunda AES-256-GCM ile şifreli tek satırdır. Anahtar veritabanı parolasından türetilir. Parola 32 bayttan kısaysa saklama kapalı kalır, çünkü tahmin edilebilir bir paroladan türeyen anahtar döküm üzerinde denenebilir. Compose kurulumu 64 karakterlik rastgele parola üretir. Parola veritabanının dışındaki kimlik birimindedir, bu yüzden yalnızca veritabanı dökümünü ele geçiren çerezi açamaz. Birimi de ele geçiren açabilir. Parola değişirse kayıt açılamaz ve oturum yeniden girilir. `POST /ads/session` çerezi kabul eder, hiçbir yanıt, günlük, iş yükü veya arşiv kaydı onu içermez. Panel yalnızca yerel adresten erişilir, kimlik doğrulaması yoktur ve bu makinede çalışan her program oturumu değiştirebilir veya silebilir, okuyamaz. Çerez yalnızca kelime sorgusu adresine gönderilir. Resmî API’nin erişim belirteci için kural değişmedi: saklanmaz, panele veya HTTP API’sine verilmez.
 
@@ -449,10 +451,10 @@ Panel ve API'de `popularity_status` ölçülen puanı (`measured`), puansız sat
 
 Ülke puanının iki kaynağı vardır ve ikisi de Apple’ın kendi 1–100 ölçeğidir.
 
-1. **Aylık rapor.** Resmî Apple Ads Platform API’sindeki Search Term Popularity raporunun `searchPopularity1to100` alanı. Her kategoride yaklaşık ilk 500 kelimeyi içerir. 22 Aralık 2026 ölçümünde Brezilya raporundaki en düşük puan 37 idi. Daha az aranan kelimeler raporda hiç yer almaz.
-2. **Kelimeye özel sorgu.** `ads keywords` komutu, Apple Ads web konsolunun anahtar kelime tablosunda kullandığı `app-ads.apple.com/cm/api/v2/keywords/popularities` adresine seçilen kelimeleri sorar. Astro ve benzeri araçların uzun kuyruk kelimelerde gösterdiği puan bu türdendir. Yanıt, raporda olmayan kelimeler için de ülkeye özel puan verir. 5 değeri Apple’ın ölçüm tabanıdır ve “ölçülemeyecek kadar az” anlamına gelir.
+1. **Aylık rapor.** Resmî Apple Ads Platform API’sindeki Search Term Popularity raporunun `searchPopularity1to100` alanı. Her kategoride yaklaşık ilk 500 kelimeyi içerir. Kapsam ülkeye ve aya göre değişir.
+2. **Kelimeye özel sorgu.** `ads keywords` komutu, Apple Ads web konsolunun anahtar kelime tablosunda kullandığı `app-ads.apple.com/cm/api/v2/keywords/popularities` adresine seçilen kelimeleri sorar. Yanıt, raporda olmayan kelimeler için de ülkeye özel puan verebilir. 5 değeri Apple’ın ölçüm tabanıdır ve “ölçülemeyecek kadar az” anlamına gelir.
 
-Neden: izlenen 236 kelimenin 156’sı eksiksiz ülke raporunda yoktu ve puansız kalıyordu. Resmî API’de rastgele bir kelimenin ülke puanını veren başka bir uç yoktur. `suggestions/keywords` ülke filtresini `terms` ile birlikte yok sayar, `suggestions/phrases` ülke almaz.
+Eksik bir puanı yorumlamadan önce raporun kapsamını kontrol edin. Kelime önerileri ülkeye özel popülerlik puanı sağlamaz.
 
 Maliyet: ikinci kaynak Apple’ın belgelemediği bir adrestir. Apple onu haber vermeden değiştirebilir veya kapatabilir, kullanım koşulları açısından sorumluluk hesabın sahibindedir. Resmî erişim belirteciyle çalışmaz. Kullanıcının kendi `app-ads.apple.com` oturumunun `Cookie` başlığını ve o Ads hesabına bağlı bir uygulamanın App Store kimliğini ister. Oturum kısa sürede sona erer. Bu yüzden yalnızca açık komutla veya Karar 004’teki kayıtlı oturumla çalışır ve aylık raporun yerine geçmez.
 
@@ -642,10 +644,10 @@ Puanlar FindASO tahminidir. [Apple aramayı etkileyen sinyalleri](https://develo
 
 ### Geçmişle doğrulama
 
-[Salt okunur karşılaştırma](internal/search/testdata/difficulty-validation.sql) Brezilya’da 50 kelimeye kadar başlangıç ölçümü seçer. Her UTC gününde ilk geçerli ölçümü alır. 28 günlük pencerede en az iki takip ve en az 27 günlük kapsama ister. Başlangıçta 11–50. sıralardaki uygulamalar için art arda iki ölçümde ilk ona giriş, ilk ondakiler için ölçülen günlerde yerini koruma ve 2–10. sıradakiler için liderliğe geçiş ayrı raporlanır. Aynı grupta değerlendirme gücü, alt başlıksız model ve eski v2 sınırları karşılaştırılır. İlk ona giriş ve yerini koruma için `observed_mean` paneldeki tek puanı ölçer. Daha sonra gelen sayfa verisi geçmişe taşınmaz. Tam ad eşleşmesi olası marka için yalnızca bir işarettir. evaluated sıfırsa başarı oranı henüz bilinmiyor. Sorgu takip başlatmaz.
+[Salt okunur karşılaştırma](internal/search/testdata/difficulty-validation.sql) seçilen ülke ve dilde 50 kelimeye kadar başlangıç ölçümü seçer. Her UTC gününde ilk geçerli ölçümü alır. 28 günlük pencerede en az iki takip ve en az 27 günlük kapsama ister. Başlangıçta 11–50. sıralardaki uygulamalar için art arda iki ölçümde ilk ona giriş, ilk ondakiler için ölçülen günlerde yerini koruma ve 2–10. sıradakiler için liderliğe geçiş ayrı raporlanır. Aynı grupta değerlendirme gücü, alt başlıksız model ve eski v2 sınırları karşılaştırılır. İlk ona giriş ve yerini koruma için `observed_mean` paneldeki tek puanı ölçer. Daha sonra gelen sayfa verisi geçmişe taşınmaz. Tam ad eşleşmesi olası marka için yalnızca bir işarettir. evaluated sıfırsa başarı oranı henüz bilinmiyor. Sorgu takip başlatmaz.
 
 ```sh
-docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U openaso -d openaso < internal/search/testdata/difficulty-validation.sql
+docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -v country=US -v locale=en-US -U openaso -d openaso < internal/search/testdata/difficulty-validation.sql
 ```
 
 ## Claude ve Codex bağlantısı

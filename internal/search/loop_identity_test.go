@@ -34,9 +34,9 @@ func TestLoopOfflineSubtitlePeriod(t *testing.T) {
 			s := lookupSearchService(t)
 			ctx, p := t.Context(), s.pool
 			at := time.Now().Add(-3 * time.Hour)
-			loopMeasurement(t, s, "first", "", "calma", at.Add(-time.Hour), 200)
+			loopMeasurement(t, s, "first", "", "cores", at.Add(-time.Hour), 200)
 			check(t, pgx.BeginFunc(ctx, p, func(tx pgx.Tx) error {
-				page := apple.ProductPage{ID: 91, Country: "BR", Locale: "pt-BR", Title: "calma", Link: "https://apps.apple.com/br/app/calma/id91"}
+				page := apple.ProductPage{ID: 91, Country: "BR", Locale: "pt-BR", Title: "cores", Link: "https://apps.apple.com/br/app/cores/id91"}
 				id, _, err := catalog.RequestSubtitle(ctx, tx, page, "1")
 				if err != nil {
 					return err
@@ -45,7 +45,7 @@ func TestLoopOfflineSubtitlePeriod(t *testing.T) {
 				if err != nil {
 					return err
 				}
-				html := `<html lang="pt-BR"><link rel="canonical" href="` + page.URL() + `"><h1>calma</h1><p class="subtitle">obsolete</p>`
+				html := `<html lang="pt-BR"><link rel="canonical" href="` + page.URL() + `"><h1>cores</h1><p class="subtitle">obsolete</p>`
 				if err = archive.Save(ctx, tx, a, archive.Response{ReceivedAt: at, Status: 200, Body: []byte(html)}); err != nil {
 					return err
 				}
@@ -57,10 +57,10 @@ func TestLoopOfflineSubtitlePeriod(t *testing.T) {
 			if test == "same timestamp" {
 				// Break ties by physical attempt ID, including the subtitle.
 				loopMeasurement(t, s, "other", "", "nova", at, 200)
-				loopMeasurement(t, s, "back", "", "calma", at, 200)
+				loopMeasurement(t, s, "back", "", "cores", at, 200)
 				loopSynced(t, p)
 			} else {
-				loopMeasurement(t, s, "back", "", "calma", at.Add(time.Hour), 200)
+				loopMeasurement(t, s, "back", "", "cores", at.Add(time.Hour), 200)
 				loopSynced(t, p)
 				freezeIdentityRound(t, s)
 				loopMeasurement(t, s, "other", "", "nova", at.Add(time.Minute), 200)
@@ -74,7 +74,7 @@ func TestLoopOfflineSubtitlePeriod(t *testing.T) {
 				assertDB(t, p, "SELECT subtitle_id=1 AND tokens::text LIKE '%obsolete%' FROM loop_documents WHERE generation=1")
 				check(t, pgx.BeginFunc(ctx, p, func(tx pgx.Tx) error {
 					docs, _, err := catalog.LoopSources(ctx, tx, "BR", "pt-BR", 2, 0, 10)
-					if err == nil && (len(docs) != 1 || docs[0].SubtitleID != nil || docs[0].Title != "calma") {
+					if err == nil && (len(docs) != 1 || docs[0].SubtitleID != nil || docs[0].Title != "cores") {
 						t.Fatal(docs)
 					}
 					return err
@@ -95,7 +95,7 @@ func TestLoopVersionWithoutText(t *testing.T) {
 	freezeIdentityRound(t, s)
 	trackedSearch(t, s, apple.Query{Country: "BR", Term: "same"}, 2, detailBody(detailIDs(1), "1"))
 	details(t, s)
-	assertDB(t, p, "SELECT count(*)=2 AND bool_and('mente'=ANY(word_keys)) FROM loop_ready_sources")
+	assertDB(t, p, "SELECT count(*)=2 AND bool_and('papel'=ANY(word_keys)) FROM loop_ready_sources")
 	run := trackedSearch(t, s, apple.Query{Country: "BR", Term: "changed"}, 3,
 		`{"resultCount":1,"results":[{"kind":"software","trackId":1,"version":"2"}]}`)
 	details(t, s)
@@ -110,7 +110,7 @@ func TestLoopVersionWithoutText(t *testing.T) {
 	details(t, s)
 	assertDB(t, p, current, run)
 	assertDB(t, p, "SELECT phase='done' AND lookup_missing AND subtitle_missing AND published FROM loop_detail_tasks")
-	assertDB(t, p, "SELECT 'mente'=ANY(word_keys) FROM loop_ready_sources WHERE generation=1")
+	assertDB(t, p, "SELECT 'papel'=ANY(word_keys) FROM loop_ready_sources WHERE generation=1")
 	assertDB(t, p, "SELECT count(*)=4 FROM http_responses")
 	progress, err := LoopProgress(ctx, p, "BR", "pt-BR")
 	check(t, err)
@@ -131,7 +131,7 @@ func TestLoopResumeSubtitle(t *testing.T) {
 					http.Error(w, "wait", 429)
 					return
 				}
-				fmt.Fprint(w, `<html lang="pt-BR"><link rel="canonical" href="https://apps.apple.com/br/app/calma/id1"><h1>calma 1</h1><p class="subtitle">respirar</p>`)
+				fmt.Fprint(w, `<html lang="pt-BR"><link rel="canonical" href="https://apps.apple.com/br/app/cores/id1"><h1>cores 1</h1><p class="subtitle">desenhar</p>`)
 			}))
 			t.Cleanup(server.Close)
 			s, err := New(p, detailClient{server})
@@ -175,7 +175,7 @@ func TestLoopResumeSubtitle(t *testing.T) {
 			join := func() {
 				t.Helper()
 				check(t, pgx.BeginFunc(ctx, p, func(tx pgx.Tx) error {
-					page := apple.ProductPage{ID: 1, Country: "BR", Locale: "pt-BR", Title: "calma 1", Link: "https://apps.apple.com/br/app/calma/id1"}
+					page := apple.ProductPage{ID: 1, Country: "BR", Locale: "pt-BR", Title: "cores 1", Link: "https://apps.apple.com/br/app/cores/id1"}
 					got, created, err := catalog.RequestSubtitle(ctx, tx, page, version)
 					if err == nil && (got != id || created) {
 						t.Fatal(got, created)
@@ -194,7 +194,7 @@ func TestLoopResumeSubtitle(t *testing.T) {
 			assertDB(t, p, "SELECT count(*)=2 AND bool_and(subtitle_id=$1) FROM http_attempts WHERE subtitle_id IS NOT NULL", id)
 			assertDB(t, p, "SELECT count(*)=1 AND bool_and(state='done') FROM subtitle_requests WHERE version=$1", version)
 			assertDB(t, p, "SELECT phase='done' AND subtitle_id=$1 AND NOT subtitle_missing FROM loop_detail_tasks", id)
-			assertDB(t, p, "SELECT subtitle_id=$1 AND 'respirar'=ANY(word_keys) FROM loop_ready_sources", id)
+			assertDB(t, p, "SELECT subtitle_id=$1 AND 'desenhar'=ANY(word_keys) FROM loop_ready_sources", id)
 		})
 	}
 }
@@ -207,7 +207,7 @@ func TestLoopReinspectUpgrade(t *testing.T) {
 			INSERT INTO loop_markets(country,locale) VALUES('BR','pt-BR');
 			INSERT INTO loop_turns(country,locale) VALUES('BR','pt-BR');
 			INSERT INTO subtitle_requests(track_id,country,locale,title,version,url,state,created_at)
-				SELECT i,'BR','pt-BR','calma','1','https://apps.apple.com/br/app/calma/id'||i,'failed',now()-interval '25 hours'
+				SELECT i,'BR','pt-BR','cores','1','https://apps.apple.com/br/app/cores/id'||i,'failed',now()-interval '25 hours'
 				FROM generate_series(1,3) i;
 			INSERT INTO loop_requests(subtitle_id) VALUES (1),(2);
 			INSERT INTO http_attempts(subtitle_id,url) SELECT id,url FROM subtitle_requests WHERE id=2;

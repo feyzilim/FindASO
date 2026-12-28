@@ -22,18 +22,18 @@ func TestDifficultyMatching(t *testing.T) {
 		q, title, sub string
 		want          float64
 	}{
-		{"ia", "terapia", "", 0}, {"terapia", "✨ Terapia", "", 100}, {"terapia", "TERAPİA: viva", "", 95},
-		{"terapia", "sua terapia", "", 85}, {"terapia", "x", "terapia online", 75}, {"terapia", "x", "sua terapia", 65},
-		{"terapia ia", "ia", "terapia", 50}, {"terapia ia ia", "terapia", "", 17.5},
-		{"カメラ", "ｶﾒﾗの写真", "", 95}, {"心", "安心", "", 0}, {"i", "İ", "", 100}, {"ı", "I", "", 100},
-		{"identify", "ıdentify", "", 0}, {"psicologo", "psicólogo", "", 0}, {"إملاء", "املاء", "", 0},
+		{"ia", "galeria", "", 0}, {"galeria", "✨ Galeria", "", 100}, {"galeria", "GALERİA: demo", "", 95},
+		{"galeria", "sua galeria", "", 85}, {"galeria", "x", "galeria online", 75}, {"galeria", "x", "sua galeria", 65},
+		{"galeria ia", "ia", "galeria", 50}, {"galeria ia ia", "galeria", "", 17.5},
+		{"カメラ", "ｶﾒﾗの写真", "", 95}, {"車", "電車", "", 0}, {"i", "İ", "", 100}, {"ı", "I", "", 100},
+		{"industry", "ındustry", "", 0}, {"fotografo", "fotógrafo", "", 0}, {"إملاء", "املاء", "", 0},
 	} {
 		m, _ := metadata(words(tc.q, "tr"), words(tc.title, "tr"), words(tc.sub, "tr"))
 		if m != tc.want {
 			t.Error(tc, m)
 		}
 	}
-	for _, v := range [][2]string{{"identify", "ıdentify"}, {"psicologo", "psicólogo"}, {"إملاء", "املاء"}, {"カメラ", "かめら"}, {"identify", "identfiy"}} {
+	for _, v := range [][2]string{{"industry", "ındustry"}, {"fotografo", "fotógrafo"}, {"إملاء", "املاء"}, {"カメラ", "かめら"}, {"industry", "indutsry"}} {
 		if !nearby(v[0], v[1]) {
 			t.Error(v)
 		}
@@ -41,8 +41,8 @@ func TestDifficultyMatching(t *testing.T) {
 	if nearby("a", "b") || nearby("abcde", "axcdy") {
 		t.Fatal("false variant")
 	}
-	a := contender{Name: "identify"}
-	a.measure("ıdentify", "tr", []string{"identify"})
+	a := contender{Name: "industry"}
+	a.measure("ındustry", "tr", []string{"industry"})
 	if a.M != 80 || a.Variant == "" {
 		t.Fatal(a)
 	}
@@ -64,8 +64,8 @@ func TestDifficultyScores(t *testing.T) {
 	for i := range rivals {
 		rivals[i] = contender{ID: int64(i + 1), Name: "Other", Count: &n}
 	}
-	rivals[0].Name = "Therapy"
-	a := analyze("therapy", "en-US", rivals, nil)
+	rivals[0].Name = "Gallery"
+	a := analyze("gallery", "en-US", rivals, nil)
 	if a.Signal != "name" || *a.Max <= *a.Difficulty || *a.First <= *a.Difficulty || a.Covered != 1 || a.Without[1].First == nil || *a.Without[1].First >= *a.First {
 		t.Fatal(a)
 	}
@@ -74,19 +74,19 @@ func TestDifficultyScores(t *testing.T) {
 		rivals[i].Subtitle = &empty
 	}
 	rivals[0].Name = "none"
-	a = analyze("therapy", "en-US", rivals, nil)
+	a = analyze("gallery", "en-US", rivals, nil)
 	if a.Signal != "gap" || *a.Max != *a.Difficulty {
 		t.Fatal(a)
 	}
 	rivals[4].Count = nil
-	if analyze("therapy", "en-US", rivals, nil).Difficulty != nil {
+	if analyze("gallery", "en-US", rivals, nil).Difficulty != nil {
 		t.Fatal("missing count")
 	}
 	rivals[4] = rivals[3]
-	if analyze("therapy", "en-US", rivals, nil).First != nil {
+	if analyze("gallery", "en-US", rivals, nil).First != nil {
 		t.Fatal("duplicate")
 	}
-	if analyze("therapy", "en-US", rivals[:3], nil).Difficulty != nil {
+	if analyze("gallery", "en-US", rivals[:3], nil).Difficulty != nil {
 		t.Fatal("short")
 	}
 	for i := range rivals {
@@ -112,10 +112,10 @@ func TestDifficultyLifecycle(t *testing.T) {
 	ctx := t.Context()
 	pool := database(t)
 	const link = "https://apps.apple.com/br/app/app/id1"
-	const html = `<html lang="pt-BR"><link rel="canonical" href="` + link + `"><h1>Other</h1><p class="subtitle">terapia online</p>`
+	const html = `<html lang="pt-BR"><link rel="canonical" href="` + link + `"><h1>Other</h1><p class="subtitle">galeria online</p>`
 	fixture := []map[string]any{}
 	for i := 1; i <= 11; i++ {
-		app := map[string]any{"trackId": i, "trackName": "Terapia online", "userRatingCount": 100, "version": "1", "trackViewUrl": fmt.Sprintf("https://apps.apple.com/br/app/app/id%d", i)}
+		app := map[string]any{"trackId": i, "trackName": "Galeria online", "userRatingCount": 100, "version": "1", "trackViewUrl": fmt.Sprintf("https://apps.apple.com/br/app/app/id%d", i)}
 		if i == 1 || i == 11 {
 			app["trackName"] = "Other"
 		}
@@ -145,7 +145,7 @@ func TestDifficultyLifecycle(t *testing.T) {
 		check(t, svc.scoreNext(ctx))
 		return ticket.RunID
 	}
-	id := start("terapia")
+	id := start("galeria")
 	second := start("online")
 	if calls != 0 {
 		t.Fatal("automatic product fetch")
@@ -247,7 +247,7 @@ func TestDifficultyEvidence(t *testing.T) {
 	check(t, err)
 	start := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
 	for day := range 4 {
-		for i, term := range []string{"ıdentify", "identify"} {
+		for i, term := range []string{"ındustry", "industry"} {
 			ticket, err := svc.Start(ctx, apple.Query{Term: fmt.Sprintf("fixture%d%d", day, i), Country: "TR"}, Options{})
 			check(t, err)
 			m := measurement{id: ticket.RunID, term: term, country: "TR", locale: "tr", at: start.Add(time.Duration(day)*24*time.Hour + time.Duration(i)*time.Minute)}
@@ -302,14 +302,14 @@ func TestDifficultyUpgrade(t *testing.T) {
 	check(t, svc.scoreNext(ctx))
 	// A late parse indexes an earlier sample after the newer one.
 	now := time.Now().UTC()
-	m := measurement{id: 1, term: "identify", country: "US", locale: "en-US", at: now}
+	m := measurement{id: 1, term: "industry", country: "US", locale: "en-US", at: now}
 	for i := range 10 {
 		m.rivals = append(m.rivals, contender{ID: int64(i + 1)})
 	}
 	for range 2 {
 		check(t, pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error { _, err := m.variants(ctx, tx); return err }))
 		m.id = 2
-		m.term = "ıdentify"
+		m.term = "ındustry"
 		m.at = now.Add(-time.Minute)
 	}
 	assertDB(t, pool, "SELECT count(*)=1 AND min(run_id)=1 FROM difficulty_pending")

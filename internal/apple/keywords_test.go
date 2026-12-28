@@ -17,23 +17,23 @@ const (
 	syntheticCookie  = "geo=BR; myacinfo=" + syntheticSession + "; XSRF-TOKEN-CM=fixture-xsrf-value-0123456789abcdef"
 )
 
-var keywordQuery = KeywordQuery{App: 42, Country: "bra", Terms: []string{"Terapia  Online", "ansiedade", "terapia online", "psicólogo"}}
+var keywordQuery = KeywordQuery{App: 42, Country: "bra", Terms: []string{"Galeria  Online", "aquarelas", "galeria online", "fotógrafo"}}
 
 const keywordPage = ` {"requestID":"r1","status":"success","data":[
-	{"id":3,"name":"Psicólogo","popularity":22,"matchType":"EXACT"},
-	{"id":1,"name":"terapia online","popularity":26,"newField":[1]},
+	{"id":3,"name":"Fotógrafo","popularity":48,"matchType":"EXACT"},
+	{"id":1,"name":"galeria online","popularity":64,"newField":[1]},
 	{"id":9,"name":"not requested","popularity":90},
-	{"id":1,"name":"TERAPIA ONLINE","popularity":99},
-	{"id":2,"name":"ansiedade","popularity":null}
+	{"id":1,"name":"GALERIA ONLINE","popularity":99},
+	{"id":2,"name":"aquarelas","popularity":null}
 ],"error":{"errors":[]}} `
 
 func TestKeywordQuery(t *testing.T) {
 	q, err := keywordQuery.Resolve()
-	if err != nil || q.Country != "BR" || strings.Join(q.Terms, "|") != "terapia online|ansiedade|psicólogo" {
+	if err != nil || q.Country != "BR" || strings.Join(q.Terms, "|") != "galeria online|aquarelas|fotógrafo" {
 		t.Fatal(q, err)
 	}
 	body, err := keywordQuery.Body()
-	if err != nil || string(body) != `{"storefronts":["BR"],"terms":["terapia online","ansiedade","psicólogo"]}` {
+	if err != nil || string(body) != `{"storefronts":["BR"],"terms":["galeria online","aquarelas","fotógrafo"]}` {
 		t.Fatal(string(body), err)
 	}
 	if q.URL() != "https://app-ads.apple.com/cm/api/v2/keywords/popularities?adamId=42" {
@@ -78,8 +78,8 @@ func TestKeywordQuery(t *testing.T) {
 
 func TestParseKeywordPopularity(t *testing.T) {
 	rows, err := ParseKeywordPopularity([]byte(keywordPage), keywordQuery)
-	if err != nil || len(rows) != 3 || rows[0].Term != "terapia online" || *rows[0].Score != 26 ||
-		rows[1].Term != "ansiedade" || rows[1].Score != nil || rows[2].Term != "psicólogo" || *rows[2].Score != 22 {
+	if err != nil || len(rows) != 3 || rows[0].Term != "galeria online" || *rows[0].Score != 64 ||
+		rows[1].Term != "aquarelas" || rows[1].Score != nil || rows[2].Term != "fotógrafo" || *rows[2].Score != 48 {
 		t.Fatal(rows, err)
 	}
 	for _, empty := range []string{`{"data":[]}`, `{"status":"SUCCESS","data":[{"name":"other","popularity":5}]}`, `{"data":[{"name":"other","popularity":"x"}]}`} {
@@ -87,7 +87,7 @@ func TestParseKeywordPopularity(t *testing.T) {
 			t.Fatal(empty, rows, err)
 		}
 	}
-	floor, err := ParseKeywordPopularity([]byte(`{"data":[{"name":"ansiedade","popularity":5},{"name":"psicólogo","popularity":0}]}`), keywordQuery)
+	floor, err := ParseKeywordPopularity([]byte(`{"data":[{"name":"aquarelas","popularity":5},{"name":"fotógrafo","popularity":0}]}`), keywordQuery)
 	if err != nil || len(floor) != 2 || *floor[0].Score != 5 || *floor[1].Score != 0 {
 		t.Fatal(floor, err)
 	}
@@ -96,9 +96,9 @@ func TestParseKeywordPopularity(t *testing.T) {
 		`{}`, `{"data":null}`, `{"data":{}}`, `{"status":"error","data":[]}`, `{"status":"success"}`,
 		`{"status":"error","error":{"errors":[{"messageCode":"NOT_FOUND"}]}}`,
 		`{"data":[{"popularity":5}]}`, `{"data":[{"name":"","popularity":5}]}`, `{"data":[{"name":7,"popularity":5}]}`,
-		`{"data":[{"name":"ansiedade","popularity":101}]}`, `{"data":[{"name":"ansiedade","popularity":-1}]}`,
-		`{"data":[{"name":"ansiedade","popularity":1.5}]}`, `{"data":[{"name":"ansiedade","popularity":"12"}]}`,
-		`{"data":[{"name":"ansiedade","popularity":1e1}]}`,
+		`{"data":[{"name":"aquarelas","popularity":101}]}`, `{"data":[{"name":"aquarelas","popularity":-1}]}`,
+		`{"data":[{"name":"aquarelas","popularity":1.5}]}`, `{"data":[{"name":"aquarelas","popularity":"12"}]}`,
+		`{"data":[{"name":"aquarelas","popularity":1e1}]}`,
 	} {
 		if rows, err := ParseKeywordPopularity([]byte(bad), keywordQuery); err == nil {
 			t.Error("accepted", bad, rows)
@@ -127,7 +127,7 @@ func TestAdsKeywordPopularitySingleRoundTrip(t *testing.T) {
 			client := localClient(t, func(w http.ResponseWriter, r *http.Request) {
 				calls.Add(1)
 				b, err := io.ReadAll(r.Body)
-				if err != nil || string(b) != `{"storefronts":["BR"],"terms":["terapia online","ansiedade","psicólogo"]}` ||
+				if err != nil || string(b) != `{"storefronts":["BR"],"terms":["galeria online","aquarelas","fotógrafo"]}` ||
 					r.Method != http.MethodPost || r.URL.RawQuery != "adamId=42" ||
 					r.Header.Get("Cookie") != syntheticCookie || r.Header.Get("Authorization") != "" ||
 					r.Header.Get("X-XSRF-TOKEN-CM") != "fixture-xsrf-value-0123456789abcdef" ||
@@ -224,7 +224,7 @@ func TestAdsKeywordPopularityIncompleteAndLate(t *testing.T) {
 	}
 }
 
-// The two 403 bodies Apple sent on 23 December 2026, with a synthetic request id.
+// Synthetic examples of two Apple Ads denial responses.
 const (
 	SignedOutBody  = `{"errorMsg":"User is not logged in. Please Refresh","errorCode":"403","internalErrorCode":"REFRESH"}`
 	NoOwnedAppBody = `{"requestID":"fixture","status":"error","error":{"errors":[{"messageCode":"NO_USER_OWNED_APPS_FOUND_CODE","message":"No user owned apps found","field":""}]}}`

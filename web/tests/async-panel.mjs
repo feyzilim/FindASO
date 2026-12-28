@@ -235,7 +235,7 @@ export async function asyncPanel(browser, url) {
     const rows = [
       { term: 'notizen', country: 'AT', locale: 'de-DE' },
       { term: 'notes', country: 'AT', locale: 'en-GB' },
-      { term: 'diário', country: 'BR', locale: 'pt-BR' },
+      { term: 'câmera', country: 'BR', locale: 'pt-BR' },
     ].map((r, i) => ({ ...r, position: i + 1, difficulty_score: [0, null, 13][i], run_id: 40 + i }))
     const lookups = []
     await p.route('**/api/v1/apps/501/rankings', (r) => r.fulfill({ json: rows }))
@@ -278,7 +278,7 @@ export async function asyncPanel(browser, url) {
     assert.deepEqual(await terms.allTextContents(), ['notizen', 'notes'])
     await marketChoice(p, '')
     await terms.nth(2).waitFor()
-    assert.deepEqual(await terms.allTextContents(), ['notizen', 'notes', 'diário'])
+    assert.deepEqual(await terms.allTextContents(), ['notizen', 'notes', 'câmera'])
     await button('Filtreler').click()
     await p.getByLabel('Zorluk üst sınırı').fill('0')
     await button('Uygula').click()
@@ -291,7 +291,7 @@ export async function asyncPanel(browser, url) {
     assert.deepEqual(await terms.allTextContents(), ['notes'])
     await p.getByRole('button', { name: /Zorluk .* filtresini kaldır/ }).click()
     await terms.nth(2).waitFor()
-    assert.deepEqual(await terms.allTextContents(), ['notizen', 'notes', 'diário'])
+    assert.deepEqual(await terms.allTextContents(), ['notizen', 'notes', 'câmera'])
     await button('Değişiklikler').click()
     await checkMarket('AT', 'de-DE', false)
     await button('Sıralamalar').click()
@@ -300,7 +300,7 @@ export async function asyncPanel(browser, url) {
     await button('Görünüm geçmişi').click()
     await checkMarket('BR', 'pt-BR', true)
     await terms.first().waitFor()
-    assert.deepEqual(await terms.allTextContents(), ['diário'])
+    assert.deepEqual(await terms.allTextContents(), ['câmera'])
     await delay(350)
     assert.deepEqual(lookups, [])
     const changes = p.waitForRequest('**/api/v1/apps/501/changes?*')

@@ -23,7 +23,7 @@ func TestLoopProgressProfile(t *testing.T) {
 	s, err := New(p, detailClient{})
 	check(t, err)
 	loopSynced(t, p)
-	run := loopMeasurement(t, s, "seed", "", "calma", time.Now(), 200)
+	run := loopMeasurement(t, s, "seed", "", "cores", time.Now(), 200)
 	for _, n := range []int{300, 3000} {
 		_, err := db.Exec(ctx, `INSERT INTO loop_ready_sources(country,locale,generation,track_id,source_id,word_keys,word_refs)
             SELECT 'BR','pt-BR',1,k,r.attempt_id,ARRAY(SELECT 'w'||((k-1)%300)||'x'||j FROM generate_series(1,100) j),
@@ -49,7 +49,7 @@ func TestLoopProgressProfile(t *testing.T) {
 	_, err = db.Exec(ctx, `INSERT INTO loop_rounds(country,locale,generation,phase,completed_at)
             VALUES('BR','pt-BR',1,'complete',now()),('BR','pt-BR',2,'generate',NULL);
         INSERT INTO loop_documents(country,locale,generation,track_id,attempt_id,tokens)
-            SELECT 'BR','pt-BR',1,k,r.attempt_id,'[[["calma"]],[],[]]'::jsonb
+            SELECT 'BR','pt-BR',1,k,r.attempt_id,'[[["cores"]],[],[]]'::jsonb
             FROM generate_series(1,100000) k CROSS JOIN search_runs r;
         ANALYZE loop_documents`)
 	check(t, err)
@@ -74,7 +74,7 @@ func TestLoopProgressProfile(t *testing.T) {
 			}
 			if rescan {
 				b := loopStep(t, g, "", 1, 5000)
-				if len(b.Candidates) != 1 || b.Candidates[0].Term != "calma" || len(g.vocab[0].apps) != 100000 {
+				if len(b.Candidates) != 1 || b.Candidates[0].Term != "cores" || len(g.vocab[0].apps) != 100000 {
 					t.Fatal("missing rescan candidate or application support")
 				}
 			}

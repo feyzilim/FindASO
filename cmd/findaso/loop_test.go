@@ -11,7 +11,7 @@ import (
 )
 
 func TestLoopCommand(t *testing.T) {
-	const input = `{"country":"BR","locale":"pt-BR","apps":[{"track_id":7,"title":"Calma mente","description":"Saúde"}],"zeros":["saúde","calma mente"],"scores":{"mente":5}}`
+	const input = `{"country":"BR","locale":"pt-BR","apps":[{"track_id":7,"title":"Cores papel","description":"Álbum"}],"zeros":["álbum","cores papel"],"scores":{"papel":5}}`
 	args := []string{"preview", "--batch", "2", "--steps", "12"}
 	total := 0
 	for i := 0; i < 100; i++ {
@@ -53,7 +53,7 @@ func TestLoopCommandRejectsBadData(t *testing.T) {
 }
 
 func TestLoopUnknownScore(t *testing.T) {
-	const input = `{"country":"BR","apps":[{"track_id":1,"title":"calma"}],"scores":{"calma":null}}`
+	const input = `{"country":"BR","apps":[{"track_id":1,"title":"cores"}],"scores":{"cores":null}}`
 	var buf bytes.Buffer
 	if err := loopCommand(t.Context(), []string{"preview"}, strings.NewReader(input), &buf); err != nil {
 		t.Fatal(err)

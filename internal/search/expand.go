@@ -23,7 +23,7 @@ func plainText(s string) string {
 func ptNoise(term string) bool {
 	for _, w := range strings.Fields(term) {
 		switch w {
-		case "e", "a", "o", "as", "à", "ao", "no", "na", "nos", "nas", "você", "voce", "sua", "seu", "suas", "seus", "uma", "um", "que", "para", "como", "funciona", "não", "nao", "substitui", "mais", "por", "pelo", "pode", "sobre", "com", "dos", "das", "da", "do", "de", "os", "em", "ou", "tem", "sem", "também", "muito", "privacidade", "assinatura", "termos", "agora", "sempre", "gente", "grátis", "cada", "importante", "quando", "isso", "seja", "aplicativo":
+		case "e", "a", "o", "as", "à", "ao", "no", "na", "nos", "nas", "você", "voce", "sua", "seu", "suas", "seus", "uma", "um", "que", "para", "como", "não", "nao", "mais", "por", "pelo", "pode", "sobre", "com", "dos", "das", "da", "do", "de", "os", "em", "ou", "tem", "sem", "também", "muito", "privacidade", "assinatura", "termos", "agora", "sempre", "gente", "grátis", "cada", "importante", "quando", "isso", "seja", "aplicativo":
 			return true
 		}
 	}
@@ -41,13 +41,60 @@ type support struct {
 	title       bool
 }
 
+// New phrases must occur in titles from two independent publishers. Only
+// compare accents when finding a shared word. Keep each observed spelling
+// as a separate query, and never use generated or paid terms as anchors.
+func (d Discovery) peerTerms(own []candidate, peers []peer) []string {
+	anchors := map[string]bool{}
+	for _, c := range own {
+		if !strings.HasPrefix(c.Reason, "title") && !strings.HasPrefix(c.Reason, "description") {
+			continue
+		}
+		for _, w := range strings.Fields(c.Term) {
+			if relatedAnchor(w) && descriptionWordOK(w) && !d.noise(w) {
+				anchors[plainText(w)] = true
+			}
+		}
+	}
+	first := map[string]string{}
+	var terms []string
+	for _, p := range peers {
+		if p.Developer == "" || p.Developer == "0" || !discoveryText(p.Name) {
+			continue
+		}
+		// Reuse title boundaries and the one-to-three word window.
+		title := descriptionLink.ReplaceAllString(p.Name, ":")
+		phrases, _ := d.titleSuggestions(apple.LowerKeyword(title, d.Locale))
+		for _, phrase := range phrases {
+			term := phrase.Term
+			if len(term) > 100 || d.noise(term) || boilerplate(term) || !slices.ContainsFunc(strings.Fields(term), func(w string) bool {
+				return anchors[plainText(w)]
+			}) {
+				continue
+			}
+			dev, seen := first[term]
+			switch {
+			case !seen:
+				first[term] = p.Developer
+			case dev != "" && dev != p.Developer:
+				terms = append(terms, term)
+				first[term] = "" // already emitted
+			}
+		}
+	}
+	slices.Sort(terms)
+	return terms
+}
+
+func (d Discovery) noise(term string) bool {
+	return strings.HasPrefix(d.Locale, "pt") && ptNoise(term)
+}
+
 func (d Discovery) expand(title, description string, ads []popularityTerm, peers []peer) []candidate {
 	return d.expandWithAI(title, description, ads, peers, nil)
 }
 func (d Discovery) expandWithAI(title, description string, ads []popularityTerm, peers []peer, ai *AIResult) []candidate {
-	pt := strings.HasPrefix(d.Locale, "pt")
-	own := wordsText(d.lowercase(title + " " + description))
-	mental := pt && (hasPhrase(own, "psicólogo") || hasPhrase(own, "psicóloga") || hasPhrase(own, "psicologia") || hasPhrase(own, "terapeuta") && hasPhrase(own, "terapia"))
+	own := wordsText(apple.LowerKeyword(title+" "+descriptionLink.ReplaceAllString(description, " "), d.Locale))
 	index := map[string]int{}
 	var out []candidate
 	add := func(c candidate, source string) {
@@ -64,93 +111,27 @@ func (d Discovery) expandWithAI(title, description string, ads []popularityTerm,
 		out = append(out, c)
 	}
 	for _, c := range d.candidates(title, description, ads) {
-		if pt && strings.HasPrefix(c.Reason, "description") && ptNoise(c.Term) {
+		if strings.HasPrefix(c.Reason, "description") && d.noise(c.Term) {
 			continue
 		}
 		add(c, c.Reason)
 	}
-	// Limit the vocabulary before scanning descriptions. Only phrases
-	// overlapping the selected app can enter through generic peer titles.
-	allowed := map[string]bool{}
-	if mental {
-		for _, t := range strings.Split("terapia|psicologia|psicoterapia|psicoterapeuta|terapeuta|psicólogo|psicóloga|ansiedade|estresse|autoestima|relacionamentos|desabafar|desabafo|saúde mental|saúde emocional|apoio emocional|bem estar emocional|inteligência emocional|autoconhecimento|autocuidado|controle emocional|diário emocional|humor|emoções|terapia cognitivo comportamental|terapia cognitiva|terapia comportamental|assistente emocional|acolhimento|angústia|medos|solidão|insônia|psicológico|equilíbrio emocional|bem estar mental|ajuda psicológica|apoio psicológico|conversar|terapeuta de ia", "|") {
-			allowed[t] = true
-			if hasPhrase(own, t) {
-				add(candidate{Term: t, Reason: "description"}, "description")
+	if len(peers) > 0 {
+		for _, term := range d.peerTerms(out, peers) {
+			if _, exists := index[apple.KeywordKey(term)]; !exists {
+				add(candidate{Term: term, Reason: "peer"}, "peer")
 			}
 		}
 	}
-	for _, c := range out {
-		allowed[c.Term] = true
-	}
+	// Keep the caller's archive intact when normalizing evidence for scoring.
+	peers = slices.Clone(peers)
 	for i, p := range peers {
-		peers[i].Name = wordsText(d.lowercase(p.Name))
-		peers[i].Description = wordsText(d.lowercase(descriptionLink.ReplaceAllString(p.Description, " ")))
-		words := strings.Fields(peers[i].Name)
-		for j, w := range words {
-			if !relatedAnchor(w) || !descriptionWordOK(w) || !hasPhrase(own, w) || pt && ptNoise(w) {
-				continue
-			}
-			for n := 1; n <= 3 && j+n <= len(words); n++ {
-				term := strings.Join(words[j:j+n], " ")
-				if len(term) <= 100 && (!pt || !ptNoise(term)) && (!mental || allowed[w]) {
-					allowed[term] = true
-				}
-			}
-		}
-	}
-	// Generate one layer only, using intents supported by the local metadata.
-	if mental {
-		for _, head := range strings.Fields("psicólogo psicóloga psicologia terapia terapeuta psicoterapia") {
-			var origin []string
-			if !hasPhrase(own, head) && !(head == "psicóloga" && hasPhrase(own, "psicólogo")) {
-				devs := map[string]bool{}
-				for _, p := range peers {
-					if p.Developer != "" && p.Developer != "0" && hasPhrase(p.Name, head) {
-						devs[p.Developer] = true
-						origin = append(origin, fmt.Sprintf("peer_title:%d", p.ID), "seed:"+p.Seed)
-					}
-				}
-				if len(devs) < 2 {
-					continue
-				}
-			}
-			if head == "psicóloga" && !hasPhrase(own, head) && len(origin) == 0 {
-				origin = []string{"variant:psicólogo"}
-			}
-
-			variants := []string{"", " online", " virtual", " ia", " com ia", " por chat", " por mensagem", " por texto", " para ansiedade", " para estresse", " para autoestima", " para relacionamentos"}
-			if head == "psicologia" || head == "psicoterapia" {
-				variants = variants[:4]
-			}
-			for _, suffix := range variants {
-				if strings.HasPrefix(suffix, " para ") && !hasPhrase(own, strings.TrimPrefix(suffix, " para ")) {
-					continue
-				}
-				if strings.Contains(suffix, "ia") && !hasPhrase(own, "ia") {
-					continue
-				}
-				if strings.HasPrefix(suffix, " por ") && !hasPhrase(own, "texto") && !hasPhrase(own, "chat") {
-					continue
-				}
-				term := head + suffix
-				allowed[term] = true
-				if suffix != "" || !hasPhrase(own, head) {
-					add(candidate{Term: term, Reason: "variant"}, "variant:"+head)
-					i := index[term]
-					out[i].Sources = append(out[i].Sources, origin...)
-				}
-				if plain := plainText(term); plain != term {
-					add(candidate{Term: plain, Reason: "variant"}, "variant:"+term)
-					i := index[plain]
-					out[i].Sources = append(out[i].Sources, origin...)
-				}
-			}
-		}
+		peers[i].Name = wordsText(apple.LowerKeyword(p.Name, d.Locale))
+		peers[i].Description = wordsText(apple.LowerKeyword(descriptionLink.ReplaceAllString(p.Description, " "), d.Locale))
 	}
 	evidence := map[string]support{}
-	var extra []string
-	for term := range allowed {
+	for _, c := range out {
+		term := c.Term
 		s := support{devs: map[string]bool{}, seeds: map[string]bool{}}
 		for _, p := range peers {
 			inTitle := hasPhrase(p.Name, term)
@@ -168,16 +149,7 @@ func (d Discovery) expandWithAI(title, description string, ads []popularityTerm,
 			}
 			s.sources = append(s.sources, fmt.Sprintf("%s:%d", field, p.ID), "seed:"+p.Seed)
 		}
-		if len(s.devs) >= 2 && (s.title || mental && len(s.seeds) >= 2) {
-			if _, ok := index[term]; !ok {
-				extra = append(extra, term)
-			}
-		}
 		evidence[term] = s
-	}
-	slices.Sort(extra)
-	for _, term := range extra {
-		add(candidate{Term: term, Reason: "peer"}, "peer")
 	}
 	if ai != nil && ai.State == "done" {
 		for _, term := range ai.Terms {
@@ -208,18 +180,6 @@ func (d Discovery) expandWithAI(title, description string, ads []popularityTerm,
 		if c.Reason == "ai" {
 			relevance = 20
 		}
-		if c.Reason == "variant" {
-			relevance = 18
-			// Prefer a broader set of intents before repeating accent pairs.
-			if len(strings.Fields(c.Term)) > 2 && plainText(c.Term) == c.Term {
-				for _, src := range c.Sources {
-					if parent, ok := strings.CutPrefix(src, "variant:"); ok && parent != c.Term && plainText(parent) == c.Term {
-						relevance = 8
-						break
-					}
-				}
-			}
-		}
 		intent := 0
 		if strings.Contains(c.Term, " ") {
 			intent = 10
@@ -244,7 +204,7 @@ func (d Discovery) expandWithAI(title, description string, ads []popularityTerm,
 			c.DiscoveryScore = (points*100 + 42) / 85
 		}
 	}
-	if pt || len(peers) > 0 {
+	if len(peers) > 0 {
 		slices.SortStableFunc(out, func(a, b candidate) int { return cmp.Compare(b.DiscoveryScore, a.DiscoveryScore) })
 	}
 	return out

@@ -44,7 +44,7 @@ func TestDrainStopsIntakeBeforeSessionCompletes(t *testing.T) {
 	s.AdsClient = client
 	s.Ads.SetSessionKey([]byte("fixture-key-0123456789abcdef0123456789"))
 	check(t, s.Ads.SaveSession(ctx, 42, testAdsCookie))
-	for _, term := range []string{"calma", "sono"} {
+	for _, term := range []string{"cores", "selo"} {
 		_, err = s.Start(ctx, apple.Query{Country: "BR", Term: term}, Options{})
 		check(t, err)
 	}

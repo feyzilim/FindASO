@@ -153,8 +153,8 @@ func TestContinuousAppArchive(t *testing.T) {
 	check(t, err)
 	tickets, err := s.Catalog.Start(ctx, apple.LookupQuery{Country: "BR", IDs: []int64{91}}, false)
 	check(t, err)
-	loopMeasurement(t, s, "calma", "pt-BR", "", time.Now().Add(-time.Hour), 200)
-	completeDiscoveryLookup(t, s, tickets[0].RunID, `{"resultCount":1,"results":[{"trackId":91,"kind":"software","trackName":"Calma Mente"}]}`)
+	loopMeasurement(t, s, "cores", "pt-BR", "", time.Now().Add(-time.Hour), 200)
+	completeDiscoveryLookup(t, s, tickets[0].RunID, `{"resultCount":1,"results":[{"trackId":91,"kind":"software","trackName":"Cores Papel"}]}`)
 	startDiscovery(t, s, 91, "BR", "pt-BR")
 	visit(t, s)
 	assertDB(t, p, "SELECT count(*)=2 AND count(*) FILTER(WHERE fresh)=1 FROM discovery_hits")
@@ -263,10 +263,10 @@ func TestContinuousArchiveBetweenFreshTerms(t *testing.T) {
 	check(t, err)
 	tickets, err := s.Catalog.Start(ctx, apple.LookupQuery{Country: "BR", IDs: []int64{91}}, false)
 	check(t, err)
-	for _, term := range []string{"mente", "corpo", "sono"} {
+	for _, term := range []string{"papel", "tinta", "selo"} {
 		loopMeasurement(t, s, term, "pt-BR", "", time.Now().Add(-time.Hour), 200)
 	}
-	completeDiscoveryLookup(t, s, tickets[0].RunID, `{"resultCount":1,"results":[{"trackId":91,"kind":"software","trackName":"calma mente corpo sono ajuda"}]}`)
+	completeDiscoveryLookup(t, s, tickets[0].RunID, `{"resultCount":1,"results":[{"trackId":91,"kind":"software","trackName":"cores papel tinta selo livro"}]}`)
 	startDiscovery(t, s, 91, "BR", "pt-BR")
 	visit(t, s)
 	run := queuedLoopRun(t, s, "BR")

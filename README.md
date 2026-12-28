@@ -222,6 +222,8 @@ These list operations use local data without queueing work. Schedule keywords wi
 
 For one app, search individual title words and then subtitle words, followed by natural pairs in each field, title triples and description words. Optional AI suggestions precede remaining combinations. Global discovery uses the full local collection. Phrases can repeat words within 30 characters. Positive results remain reusable. A zero result blocks phrases containing that contiguous sequence in the same market for 30 days.
 
+In single-app candidate previews, an additional peer phrase must appear in the titles of at least two different known publishers. It must share a meaningful word with the selected app’s title or eligible description text. The same rule applies across categories and markets. Accent variants keep separate search histories.
+
 Each market gets 10 new searches per visit. Archived and shared searches cost no slots. The first group is US, GB, CN, JP, BR, RU, DE, IN, VN, FR. Remaining countries follow country code order. Each group of ten visits primary languages before additional ones. Localized candidates can be shared. Rankings and exclusions stay specific to a storefront. Idle discoveries wait for new data.
 
 PostgreSQL retains per-market progress and search references at the cost of extra writes. River workers share the existing quota. The [API](API.md#keyword-discovery) and [MCP](MCP.md) use the same commands and consent checks.
@@ -235,7 +237,7 @@ PostgreSQL retains per-market progress and search references at the cost of extr
 - Process title, subtitle and description separately. Apply locale lowercasing and NFC while retaining numbers, short words and repetitions. [Local dictionaries](internal/search/worddata/README.md) segment Japanese, Chinese and Thai. Join local script without spaces and separate Latin words. Limit each phrase to 30 Unicode code points including spaces.
 - Generate singles, then pairs and longer sequences. Within a length, natural adjacent phrases come first in title, subtitle and description order. Punctuation, line endings and field boundaries break adjacency. Prefer more distinct apps in the strongest field, breaking ties by normalized key.
 - For other orderings all words must coexist in at least one app. A word may repeat even if seen once. Prefer greater app support. Break ties in favor of exact scores above 5. Put score 5 last, including unscored phrases whose prefix without the last word scores 5. Then compare word keys.
-- `zeros` contains valid empty searches for this market. Show the original as `zero: true`. Prune longer sequences containing the same adjacent words in the same order. Empty `calma mente` still allows `mente calma`. Scores and search failures never establish emptiness. For preview the caller enforces the 30-day window.
+- `zeros` contains valid empty searches for this market. Show the original as `zero: true`. Prune longer sequences containing the same adjacent words in the same order. Empty `cores papel` still allows `papel cores`. Scores and search failures never establish emptiness. For preview the caller enforces the 30-day window.
 - Keep a fixed dictionary, app associations, natural phrases of one length and a bounded output page in memory. Merge alternative segmentations yielding the same text at the same depth. Prefer a shorter valid segmentation when available. Continuation requires identical input and generator version.
 
 <a id="postgresqlde-keşif-turu"></a>
@@ -439,7 +441,7 @@ The `ads` commands read the [Search Term Popularity](https://developer.apple.com
 
 **Job queue → Apple Ads** and the API let you list, inspect and reprocess archived reports. For a new report, run a command such as `bash deploy/ads-sync.sh BR 2026-11` on the host with Ads access. Never send the official access token to the browser or HTTP API. For a one-off keyword request, `pbpaste | bash deploy/ads-keywords.sh BR` reads a session cookie only from standard input. The command accepts no cookie flag, environment variable or job payload and saves no cookie.
 
-On December 23, 2026 the dashboard added an opt-in saved web session for automatic keyword checks. Supplying the cookie manually for every query made it difficult to keep scores fresh or spot expired sessions. Check the session under **Settings → General**. Expiry warnings elsewhere link there. Treat this credential as access to the Apple Ads account. Anyone who obtains it could act on the account.
+You can save an Apple Ads web session for automatic keyword checks under **Settings → General**. Expiry warnings link to this screen. Treat the session cookie as account access. Anyone who obtains it could act on the account.
 
 **Storage and access.** The single `ads_session` row stores the cookie encrypted with AES-256-GCM using a key derived from the database password. Storage stays off for passwords shorter than 32 bytes because a weak password could be guessed against a dump. Compose generates a random 64-character password in a separate credentials volume. Protect both the dump and the volume. Access to both allows decryption. After a password change, supply the session again. `POST /ads/session` accepts the cookie. Responses, logs, job payloads and archives exclude it. The local-only panel has no user authentication. Local programs can change or delete the session through it, but cannot read it back. The only outbound destination for the cookie is the keyword endpoint. Official API tokens remain transient and outside the dashboard and HTTP API.
 
@@ -479,10 +481,10 @@ The dashboard and API use `popularity_status` to distinguish `measured`, an `uns
 
 Both country scores use Apple's 1–100 scale.
 
-1. **Monthly report.** The official Search Term Popularity report exposes `searchPopularity1to100` for roughly the top 500 terms per category. On December 22, 2026 the lowest score observed in Brazil's report was 37. Less popular terms may be absent entirely.
-2. **Direct keyword query.** `ads keywords` requests terms from the web console's keyword table endpoint, `app-ads.apple.com/cm/api/v2/keywords/popularities`. This type of country score covers long-tail terms like those seen in Astro, including terms outside the report. A 5 represents the lower measurement floor.
+1. **Monthly report.** The official Search Term Popularity report exposes `searchPopularity1to100` for roughly the top 500 terms per category. Coverage varies by storefront and month.
+2. **Direct keyword query.** `ads keywords` requests terms from the web console's keyword table endpoint, `app-ads.apple.com/cm/api/v2/keywords/popularities`. This can return a storefront score for terms outside the report. A 5 represents the lower measurement floor.
 
-In a sample of 236 tracked terms, 156 were absent from a complete country report. The official API evaluated for this implementation lacked a country score lookup for arbitrary terms. `suggestions/keywords` ignored the country filter with `terms` and `suggestions/phrases` accepted no country.
+Check coverage before interpreting a missing score. Keyword suggestions do not supply storefront popularity.
 
 The second endpoint is undocumented. Apple can change or close it without notice. The account holder is responsible for compliance with applicable terms. It requires the user's own `app-ads.apple.com` session `Cookie` header and an App Store ID linked to the Ads account. Official access tokens cannot authorize it. Sessions can expire quickly. Direct queries run only by explicit command or the saved session in Decision 004. Monthly reporting remains independent.
 
@@ -699,10 +701,10 @@ Migration 024 adds past runs to a local calculation list. Search results and the
 
 ### Validation against history
 
-The [read-only comparison](internal/search/testdata/difficulty-validation.sql) selects baselines for up to 50 Brazilian terms, taking the first valid observation each UTC day. A 28-day window requires at least two follow-ups and at least 27 days of coverage. It reports three outcomes separately. Apps initially ranked 11–50 reach the top ten on two consecutive checks, top-ten apps retain their position on measured days, and apps ranked 2–10 reach first place. The same cohort compares rating strength, a model without subtitles and previous v2 bounds. For entry and retention, `observed_mean` tests the dashboard score. Later page data stays out of earlier observations. Exact name matches only flag possible brands. When `evaluated` is zero the success rate is unknown. This query starts no tracking.
+The [read-only comparison](internal/search/testdata/difficulty-validation.sql) selects baselines for up to 50 terms in the selected country and locale, taking the first valid observation each UTC day. A 28-day window requires at least two follow-ups and at least 27 days of coverage. It reports three outcomes separately. Apps initially ranked 11–50 reach the top ten on two consecutive checks, top-ten apps retain their position on measured days, and apps ranked 2–10 reach first place. The same cohort compares rating strength, a model without subtitles and previous v2 bounds. For entry and retention, `observed_mean` tests the dashboard score. Later page data stays out of earlier observations. Exact name matches only flag possible brands. When `evaluated` is zero the success rate is unknown. This query starts no tracking.
 
 ```sh
-docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U openaso -d openaso < internal/search/testdata/difficulty-validation.sql
+docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -v country=US -v locale=en-US -U openaso -d openaso < internal/search/testdata/difficulty-validation.sql
 ```
 
 <a id="claude-ve-codex-bağlantısı"></a>

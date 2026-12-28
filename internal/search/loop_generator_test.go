@@ -61,11 +61,11 @@ func loopCollect(t *testing.T, src LoopInput, limit, steps int) []LoopCandidate 
 // Independent finite oracle. Enumerate every string, then remove descendants
 // of zero terms using padded full-word matching, without prefix pruning.
 func TestLoopExhaustive(t *testing.T) {
-	words := []string{"calma", "mente", "saúde"}
+	words := []string{"cores", "papel", "álbum"}
 	for _, tc := range []struct {
 		zeros []string
 		want  int
-	}{{nil, 363}, {words, 3}, {[]string{"saúde", "calma mente"}, 22}, {[]string{"mente calma"}, 0}, {[]string{"mente mente"}, 0}} {
+	}{{nil, 363}, {words, 3}, {[]string{"álbum", "cores papel"}, 22}, {[]string{"papel cores"}, 0}, {[]string{"papel papel"}, 0}} {
 		in := loopSource(strings.Join(words, ". "))
 		in.Zeros = tc.zeros
 		var want []string
@@ -151,12 +151,12 @@ func TestLoopPrioritySupportAndBoundaries(t *testing.T) {
 func TestLoopLanguageAndCounts(t *testing.T) {
 	for _, tc := range []struct{ country, locale, text, a, b, sep string }{
 		{"TR", "tr", "IŞIK İZLE", "ışık", "izle", " "},
-		{"BR", "pt-BR", "SAU\u0301DE   mental", "saúde", "mental", " "},
-		{"JP", "ja", "睡眠記録", "睡眠", "記録", ""},
-		{"CN", "zh-Hans", "睡眠记录", "睡眠", "记录", ""},
-		{"TW", "zh-Hant", "睡眠記錄", "睡眠", "記錄", ""},
-		{"TH", "th", "บันทึกสุขภาพ", "บันทึก", "สุขภาพ", ""},
-		{"JP", "ja", "AI睡眠", "ai", "睡眠", ""},
+		{"BR", "pt-BR", "A\u0301LBUM   urbano", "álbum", "urbano", " "},
+		{"JP", "ja", "写真記録", "写真", "記録", ""},
+		{"CN", "zh-Hans", "照片记录", "照片", "记录", ""},
+		{"TW", "zh-Hant", "照片記錄", "照片", "記錄", ""},
+		{"TH", "th", "บันทึกรูปภาพ", "บันทึก", "รูปภาพ", ""},
+		{"JP", "ja", "AI写真", "ai", "写真", ""},
 		{"JP", "ja", "PDF Viewer", "pdf", "viewer", " "},
 	} {
 		in := loopSource(tc.text)
@@ -187,12 +187,12 @@ func TestLoopLanguageAndCounts(t *testing.T) {
 }
 
 func TestLoopScoreIsNotZeroEvidence(t *testing.T) {
-	in := loopSource("unidas aluguel de carros")
-	in.Scores = map[string]int{"unidas": 5, "unidas aluguel": 5, "unidas aluguel de": 5, "unidas aluguel de carros": 61}
+	in := loopSource("editor criativo de imagens")
+	in.Scores = map[string]int{"editor": 5, "editor criativo": 5, "editor criativo de": 5, "editor criativo de imagens": 47}
 	g := loopBuild(t, in)
 	b := loopStep(t, g, "", 100, 5000)
 	for _, c := range b.Candidates {
-		if c.Term == "unidas aluguel de carros" && c.Score != nil && *c.Score == 61 && !c.Zero && c.Source == "title" {
+		if c.Term == "editor criativo de imagens" && c.Score != nil && *c.Score == 47 && !c.Zero && c.Source == "title" {
 			return
 		}
 	}
@@ -200,7 +200,7 @@ func TestLoopScoreIsNotZeroEvidence(t *testing.T) {
 }
 
 func TestLoopSnapshotAndLimits(t *testing.T) {
-	in := loopSource("calma mente saúde")
+	in := loopSource("cores papel álbum")
 	g := loopBuild(t, in)
 	b := loopStep(t, g, "", 5, 500)
 	saved := loopStep(t, g, b.Cursor, 10, 500)
@@ -212,7 +212,7 @@ func TestLoopSnapshotAndLimits(t *testing.T) {
 			t.Fatal("bad cursor accepted")
 		}
 	}
-	in.Zeros = []string{"mente"}
+	in.Zeros = []string{"papel"}
 	if _, err := loopBuild(t, in).Next(t.Context(), b.Cursor, 1, 1, time.Second); err == nil {
 		t.Fatal("changed data accepted")
 	}
@@ -285,18 +285,18 @@ func TestLoopManyDeadBranches(t *testing.T) {
 }
 
 func TestLoopScoreTierUsesNormalizedKey(t *testing.T) {
-	in := loopSource("calma. mente")
-	in.Scores = map[string]int{strings.Repeat(" ", 31) + "CALMA  mente": 61, "calma": 5, "mente": 40}
+	in := loopSource("cores. papel")
+	in.Scores = map[string]int{strings.Repeat(" ", 31) + "CORES  papel": 61, "cores": 5, "papel": 40}
 	got := loopCollect(t, in, 2, 7)
-	if got[0].Term != "calma" || got[1].Term != "mente" || got[2].Term != "calma mente" || got[2].Score == nil || *got[2].Score != 61 || got[5].Term != "calma calma" {
+	if got[0].Term != "cores" || got[1].Term != "papel" || got[2].Term != "cores papel" || got[2].Score == nil || *got[2].Score != 61 || got[5].Term != "cores cores" {
 		t.Fatal(got[:6])
 	}
 }
 
 func TestLoopDenseSplitsAcrossRestarts(t *testing.T) {
-	in := loopSource("睡眠。睡。眠")
+	in := loopSource("照片。照。片")
 	in.Country, in.Locale = "CN", "zh-Hans"
-	for _, zeros := range [][]string{nil, {"睡"}} {
+	for _, zeros := range [][]string{nil, {"照"}} {
 		in.Zeros = zeros
 		seen := map[string]bool{}
 		var token string
@@ -313,7 +313,7 @@ func TestLoopDenseSplitsAcrossRestarts(t *testing.T) {
 			}
 			token = b.Cursor
 		}
-		if !seen["睡眠"] || !seen["睡眠睡眠"] || seen["睡睡"] != (len(zeros) == 0) {
+		if !seen["照片"] || !seen["照片照片"] || seen["照照"] != (len(zeros) == 0) {
 			t.Fatal(zeros, seen)
 		}
 	}
@@ -358,14 +358,14 @@ func TestLoopSupportAgainstAppProducts(t *testing.T) {
 func TestLoopSharedDenseSpelling(t *testing.T) {
 	for _, sep := range []string{" ", "。"} {
 		in := LoopInput{Country: "CN", Locale: "zh-Hans", Apps: []LoopApp{
-			{ID: 1, Title: strings.Join([]string{"睡", "眠", "记录"}, sep)},
-			{ID: 2, Title: strings.Join([]string{"睡眠", "记", "录"}, sep)},
+			{ID: 1, Title: strings.Join([]string{"照", "片", "记录"}, sep)},
+			{ID: 2, Title: strings.Join([]string{"照片", "记", "录"}, sep)},
 		}}
 		g := loopBuild(t, in)
 		b := loopStep(t, g, "", 120, 5000)
 		n := 0
 		for _, c := range b.Candidates {
-			if c.Term != "睡眠记录" {
+			if c.Term != "照片记录" {
 				continue
 			}
 			n++

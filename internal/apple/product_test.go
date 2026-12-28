@@ -20,11 +20,11 @@ func TestProduct(t *testing.T) {
 			t.Error(link)
 		}
 	}
-	const valid = `<html lang="pt-BR"><link rel="canonical" href="` + url + `"><h1><span>Example &amp; More</span></h1> <p class="subtitle svelte-1">Terapia &amp; IA</p><p class="subtitle">Wrong</p>`
-	if sub, lang, ok := p.Subtitle([]byte(valid)); !ok || sub != "Terapia & IA" || lang != "pt-BR" {
+	const valid = `<html lang="pt-BR"><link rel="canonical" href="` + url + `"><h1><span>Example &amp; More</span></h1> <p class="subtitle svelte-1">Galeria &amp; IA</p><p class="subtitle">Wrong</p>`
+	if sub, lang, ok := p.Subtitle([]byte(valid)); !ok || sub != "Galeria & IA" || lang != "pt-BR" {
 		t.Fatal(sub, lang, ok)
 	}
-	if sub, _, ok := p.Subtitle([]byte(strings.Replace(valid, "Terapia &amp; IA", "", 1))); !ok || sub != "" {
+	if sub, _, ok := p.Subtitle([]byte(strings.Replace(valid, "Galeria &amp; IA", "", 1))); !ok || sub != "" {
 		t.Fatal(sub, ok)
 	}
 	for _, v := range []string{"", valid[:40], strings.Replace(valid, "pt-BR", "en-US", 1), strings.Replace(valid, "Example", "Other", 1), strings.Replace(valid, "id123", "id12", 1), strings.Replace(valid, "subtitle", "other", 1)} {

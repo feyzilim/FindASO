@@ -185,8 +185,8 @@ func TestLoopUnchangedDocuments(t *testing.T) {
 	ctx, s := t.Context(), lookupSearchService(t)
 	p, trace := traceLoopReads(t, s.pool)
 	loopSynced(t, p)
-	loopMeasurement(t, s, "calma", "", "calma", time.Now(), 200)
-	loopMeasurement(t, s, "calma", "", "", time.Now().Add(time.Second), 200)
+	loopMeasurement(t, s, "cores", "", "cores", time.Now(), 200)
+	loopMeasurement(t, s, "cores", "", "", time.Now().Add(time.Second), 200)
 	_, err := AdvanceLoop(ctx, p, "BR", "", 10, 10)
 	check(t, err)
 	loopMeasurement(t, s, "outra", "", "", time.Now(), 200)
@@ -195,7 +195,7 @@ func TestLoopUnchangedDocuments(t *testing.T) {
 	if trace.documents.Load() != 1 {
 		t.Fatal("unchanged round fetched tokens")
 	}
-	loopMeasurement(t, s, "calma", "", "calma", time.Now().Add(time.Minute), 200)
+	loopMeasurement(t, s, "cores", "", "cores", time.Now().Add(time.Minute), 200)
 	got, err := AdvanceLoop(ctx, p, "BR", "", 10, 10)
 	check(t, err)
 	if trace.documents.Load() != 2 || got.Counts["ready"] != 1 {

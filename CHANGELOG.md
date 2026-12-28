@@ -2,6 +2,11 @@
 
 **English** · [Türkçe](CHANGELOG.tr.md)
 
+## v1.0.1
+
+- Candidate expansion uses shared metadata and corroboration from independent publishers across categories.
+- Examples use synthetic inputs. The read-only difficulty comparison accepts any supported country and locale.
+
 ## v1.0.0
 
 First stable release for Apple Silicon and Docker Compose.

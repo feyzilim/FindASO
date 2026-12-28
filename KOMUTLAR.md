@@ -672,7 +672,7 @@ bash deploy/ads-sync.sh BR 2026-11
 
 Tek sayfayı incelemek için aşağıdaki komutları kullanabilirsiniz.
 
-Ay ve ülkeyi gerektiğinde değiştirin. 22 Aralık 2026'da ABD ve Türkiye için ilk sayfalar 5.000 satır içeriyordu. İkinci sayfa ABD'de 2.500, Türkiye'de 1.952 satır döndürdü. Bu gözlem başka ülkelerde veya aylarda farklı olabilir. Her sayfa ayrı kaydedilir. `jq` yalnızca terminaldeki çıktıyı kısaltır.
+Ülke ve ay seçin. Tüm sayfaları almak için yanıttaki sayfalama bilgisini izleyin. Her sayfa ayrı arşivlenir. `jq` yalnızca terminal çıktısını kısaltır.
 
 ```bash
 bash deploy/ads-popularity.sh --country US --month 2026-11 --limit 5000 | jq 'del(.rows)'
@@ -742,10 +742,10 @@ docker compose exec -T app /findaso loop preview <<'JSON'
   "country": "BR",
   "locale": "pt-BR",
   "apps": [
-    {"track_id": 7, "title": "Calma mente", "subtitle": "Saúde", "description": ""}
+    {"track_id": 7, "title": "Cores papel", "subtitle": "Álbum", "description": ""}
   ],
-  "zeros": ["saúde", "calma mente"],
-  "scores": {"mente": 5}
+  "zeros": ["álbum", "cores papel"],
+  "scores": {"papel": 5}
 }
 JSON
 ```
@@ -755,7 +755,7 @@ Tek bir ülke ve dil için en fazla 1 MiB UTF-8 JSON verin. Her uygulamanın poz
 İki sayfayı art arda görmek için aşağıdaki bloğu çalıştırın. Bu örnek, devam bilgisini okumak için makinedeki Python 3'ü kullanır.
 
 ```bash
-veri='{"country":"BR","locale":"pt-BR","apps":[{"track_id":7,"title":"Calma mente","subtitle":"Saúde"}]}'
+veri='{"country":"BR","locale":"pt-BR","apps":[{"track_id":7,"title":"Cores papel","subtitle":"Álbum"}]}'
 ilk=$(printf '%s\n' "$veri" | docker compose exec -T app /findaso loop preview --batch 3)
 printf '%s\n' "$ilk"
 konum=$(printf '%s\n' "$ilk" | python3 -c 'import sys,json; print(json.load(sys.stdin)["cursor"])')

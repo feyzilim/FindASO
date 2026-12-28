@@ -157,7 +157,7 @@ func TestMinimumLegacyKeyword(t *testing.T) {
 
 func TestMinimumKeywordUnicodeArchive(t *testing.T) {
 	s, ctx := lookupSearchService(t), t.Context()
-	for _, term := range []string{"a", "a!", "i\u0307", "🎯🎯", "ß", "१२", "çi", "睡眠", "3D", "a b", "가", "가"} {
+	for _, term := range []string{"a", "a!", "i\u0307", "🎯🎯", "ß", "१२", "çi", "照片", "3D", "a b", "가", "가"} {
 		var eligible bool
 		check(t, s.pool.QueryRow(ctx, "SELECT "+searchableWatchTerm+" FROM (SELECT $1::text AS term) w", term).Scan(&eligible))
 		if eligible != apple.HasMinKeywordLength(term) {

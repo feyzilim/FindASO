@@ -45,8 +45,8 @@ func TestAdsCLI(t *testing.T) {
 }
 
 func TestAdsKeywordsCLI(t *testing.T) {
-	o, err := keywordFlags([]string{"--app", "042", "--country", "bra", "--term", "Terapia  Online", "--term", "ansiedade", "--term", "terapia online"})
-	if err != nil || o.query.App != 42 || o.query.Country != "BR" || o.watched || strings.Join(o.query.Terms, "|") != "terapia online|ansiedade" {
+	o, err := keywordFlags([]string{"--app", "042", "--country", "bra", "--term", "Galeria  Online", "--term", "aquarelas", "--term", "galeria online"})
+	if err != nil || o.query.App != 42 || o.query.Country != "BR" || o.watched || strings.Join(o.query.Terms, "|") != "galeria online|aquarelas" {
 		t.Fatal(o, err)
 	}
 	o, err = keywordFlags([]string{"--app", "42", "--country", "TR", "--watched", "--max-age", "0", "--batches", "20"})
@@ -71,7 +71,7 @@ func TestAdsKeywordsCLI(t *testing.T) {
 		}
 	}
 	var out bytes.Buffer
-	valid := []string{"--app", "42", "--country", "BR", "--term", "ansiedade"}
+	valid := []string{"--app", "42", "--country", "BR", "--term", "aquarelas"}
 	for _, stdin := range []string{"", "\n", "no-pairs", "a=b\r\nHost: evil", strings.Repeat("a=b; ", 7000)} {
 		if err := adsKeywords(t.Context(), nil, nil, nil, valid, strings.NewReader(stdin), &out); err == nil || out.Len() != 0 {
 			t.Fatal("accepted cookie input", len(stdin), err)

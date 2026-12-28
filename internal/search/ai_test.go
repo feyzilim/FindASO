@@ -49,7 +49,7 @@ func TestAIIsOptInAndCached(t *testing.T) {
 		if r.URL.Path != "/api/v1/chat/completions" || r.Header.Get("Authorization") != "Bearer "+fakeAIKey || !strings.Contains(string(b), "pt-BR") || !strings.Contains(string(b), "Caderno") || strings.Contains(string(b), "example.com") || strings.Contains(string(b), fakeAIKey) {
 			t.Error("invalid AI request")
 		}
-		resp, _ := json.Marshal(map[string]any{"choices": []any{map[string]any{"finish_reason": "stop", "message": map[string]string{"content": `{"keywords":["Diário    Pessoal","diário pessoal","https://bad.test","123","listas de tarefas"]}`}}}})
+		resp, _ := json.Marshal(map[string]any{"choices": []any{map[string]any{"finish_reason": "stop", "message": map[string]string{"content": `{"keywords":["Câmera    Digital","câmera digital","https://bad.test","123","listas de tarefas"]}`}}}})
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(string(resp)))}, nil
 	})
 	p, err := s.PreviewWithAI(ctx, d, true)
@@ -80,7 +80,7 @@ func TestAIIsOptInAndCached(t *testing.T) {
 	check(t, s.parseAI(ctx, 1))
 	p, err = s.PreviewWithAI(ctx, d, true)
 	check(t, err)
-	if len(p.Candidates) != 2 || p.AI.Count != 2 || p.Candidates[0].Term != "diário pessoal" || p.Candidates[0].Reason != "ai" || p.Candidates[0].Score != nil || p.Candidates[1].Reason != "ai" {
+	if len(p.Candidates) != 2 || p.AI.Count != 2 || p.Candidates[0].Term != "câmera digital" || p.Candidates[0].Reason != "ai" || p.Candidates[0].Score != nil || p.Candidates[1].Reason != "ai" {
 		t.Fatal(p)
 	}
 	local, err := s.PreviewDiscovery(ctx, d)

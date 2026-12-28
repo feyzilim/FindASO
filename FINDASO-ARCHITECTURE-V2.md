@@ -1,4 +1,4 @@
-# FindASO | From 15 apps to market discovery
+# FindASO | Market discovery at scale
 
 **English** · [Türkçe](FINDASO-MIMARI-V2.md)
 
@@ -6,9 +6,9 @@
 
 **Proposed production architecture · December 22, 2026 · Design stage**
 
-The initial product would preserve keyword rankings and the history of discovered apps. The same data could later measure visibility for 15 apps, suggest terms and help assess product ideas.
+The initial product would preserve keyword rankings and the history of discovered apps. The same data could later measure visibility for tracked apps, suggest terms and help assess product ideas.
 
-**Measure a term once** per storefront, query configuration and time window. Archive the entire result set. A single query can provide evidence for all 15 apps and reveal past appearances for a sixteenth app added later.
+**Measure a term once** per storefront, query configuration and time window. Archive the entire result set. A single query can provide evidence for all tracked apps and reveal past appearances for an app added later.
 
 This proposal keeps the [initial design's](SYSTEM-DESIGN.md) field history and raw archive rules, extending source policies, queue priorities and deployment for a larger workload. Use the [small server estimates](HETZNER-CAPACITY.md) to size an initial pilot.
 
@@ -35,7 +35,7 @@ Record permitted purposes, retention, account scope, AI processing and export ri
 | Coordinator | Manage portfolio, schedules, source policies and shared quotas. Create River jobs. | Collectors stop when permits are unavailable. |
 | Collector groups | Fetch from authorized sources, persist locally and deliver to the coordinator. | Retain undelivered responses on encrypted disk. Another server may take over unfinished work. |
 | Storage service | Commit response, provenance and processing job together in PostgreSQL. | Verify repeat deliveries against storage and acknowledge again. |
-| Processors | Derive rankings, versions and field history. Match 15 IDs in one result set. | Replay stored responses without consuming Apple quota. |
+| Processors | Derive rankings, versions and field history. Match multiple IDs in one result set. | Replay stored responses without consuming Apple quota. |
 | Discovery and analysis | Generate candidates, prioritize queries and combine demand and competition evidence. | Defer heavy analysis to protect collection. |
 | Read service | Eventually expose shared queries through REST and MCP. | Return verified data with time, source and freshness. |
 
@@ -71,7 +71,7 @@ The objective is **zero acknowledged responses lost after a single host failure*
 
 ## 5. A realistic scan budget
 
-**Example.** 15 apps across 40 storefronts with 250 terms per app and storefront give 150,000 relationships. At 20% overlap within identical contexts, 120,000 distinct searches remain. Measure overlap during the first scan. Budget additional languages and result limits separately.
+**Example.** 10 apps across 60 storefronts with 250 terms per app and storefront give 150,000 relationships. At 20% overlap within identical contexts, 120,000 distinct searches remain. Measure overlap during the first scan. Budget additional languages and result limits separately.
 
 Checking everything daily with 2,400 detail requests requires **122,400 calls per day**. That is 85 calls per minute continuously or about 107 with a 20% reserve. Daily coverage of every term depends on permission for that volume.
 
@@ -82,7 +82,7 @@ Checking everything daily with 2,400 detail requests requires **122,400 calls pe
 | Priority portfolio terms | 1,200 distinct searches every 6 hours | 4,800 |
 | Rotating scan | 8,000 other existing candidates daily | 8,000 |
 | New discovery | 2,000 first-time queries | 2,000 |
-| Owned apps | 15 apps × 40 storefronts daily | 600 |
+| Owned apps | 10 apps × 60 storefronts daily | 600 |
 | Competitor details | New apps and due refreshes | 1,800 |
 | **Scheduled load** | **14,800 searches and 2,400 individual details** | **17,200** |
 | **Remaining** | Failures, validation and discovery spikes | **4,400** |
@@ -110,7 +110,7 @@ The [earlier model](HETZNER-CAPACITY.md) assumes 50 results, 120 KiB per compres
 
 | Persistent record | Purpose |
 |---|---|
-| Portfolio membership | Define 15 apps by Apple ID, authorized account and membership dates. Preserve history across renaming. |
+| Portfolio membership | Define tracked apps by Apple ID, authorized account and membership dates. Preserve history across renaming. |
 | Candidate and origin | Store original phrase, language, country, suggesting app, source observation, generation method, model version and cost. Retain all origins for shared candidates. |
 | Query and target association | Link a query to multiple apps and projects. Unexpected appearances also count as discoveries. |
 | Visibility evidence | Store run, app, observed rank, limit, source and time. Derive first and last appearances, best rank and top-ten share. |
@@ -119,9 +119,9 @@ The [earlier model](HETZNER-CAPACITY.md) assumes 50 results, 120 KiB per compres
 
 **Discovery loop**
 
-1. Extract market-specific phrases from visible titles and descriptions of the 15 apps and competitors. Include permitted keyword and popularity sources. Ask AI for synonyms and more specific needs based on observations within daily cost and candidate budgets.
+1. Extract market-specific phrases from visible titles and descriptions of tracked apps and competitors. Include permitted keyword and popularity sources. Ask AI for synonyms and more specific needs based on observations within daily cost and candidate budgets.
 2. Look up candidates in history. Reuse recent comparable results. Case and spelling similarities can suggest candidates without assuming identical rankings.
-3. Query selected terms and record **all returned apps**. Match IDs against the portfolio. For absent apps use successful run coverage and returned IDs without creating 15 empty rows.
+3. Query selected terms and record **all returned apps**. Match IDs against the portfolio. For absent apps use successful run coverage and returned IDs without creating empty rows for every app.
 4. Use relevant competitors and new local phrases as sources. Check sharp rank movements and frequent top-ten appearances more often, weak and repetitive candidates less often. Keep candidate and measurement history.
 
 For example, a German query returning A seventh and B thirty-fourth records both. A complete successful top 50 establishes that other apps were unseen in those 50. Distinguish never tested, failed, stale and absent. Schedule deeper checks separately within [Apple's 200-result limit](https://performance-partners.apple.com/search-api).
@@ -149,7 +149,7 @@ Start the first two modules with **Go, River and PostgreSQL**. A single build, d
 
 | Order | Deliverable | Acceptance criterion |
 |---|---|---|
-| 1 | Search, archive, central permits and ranking | One query checks 15 IDs. Distinguish empty, malformed and repeated responses. Two collectors share the cap. |
+| 1 | Search, archive, central permits and ranking | One query checks multiple IDs. Distinguish empty, malformed and repeated responses. Two collectors share the cap. |
 | 2 | Details and field history | Fetch a shared target once. Record late arrivals, missing fields and returns to previous values correctly. |
 | 3 | Resilience across hosts | Test post-response disconnects, duplicate deliveries, full disk, 429, coordinator loss and recovery. Retrieve every acknowledged attempt's body. |
 | 4 | Discovery and demand sources | Measure provenance, cost, coverage and verification rate. Preserve data permissions on export. |

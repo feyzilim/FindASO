@@ -652,14 +652,14 @@ test('React interacts only with the isolated test server', async (t) => {
   await p.getByText('Apple HTTP 401 yanıtı verdi.').waitFor()
   await p.getByLabel('Cookie başlığının değeri').waitFor()
   await p.waitForURL(url+'/#settings')
-  const adsReport = { ads_run_id: 7, kind: 'keywords', query: { country: 'BR', terms: ['diário'] },
+  const adsReport = { ads_run_id: 7, kind: 'keywords', query: { country: 'BR', terms: ['câmera'] },
     state: 'done', row_count: 1, created_at: '2026-12-01T00:00:00Z' }
   await p.route('**/api/v1/ads', (r) => r.fulfill({json: [adsReport]}))
-  await p.route('**/api/v1/ads/7', (r) => r.fulfill({json: {...adsReport, rows: [{term:'diário',score:42}]}}))
+  await p.route('**/api/v1/ads/7', (r) => r.fulfill({json: {...adsReport, rows: [{term:'câmera',score:42}]}}))
   await button('Son sorgu').click()
   await p.waitForURL(url+'/#jobs?tab=ads&report=7')
   await p.getByRole('heading', {name: 'Apple Ads · Rapor #7'}).waitFor()
-  await p.getByText('diário', {exact:true}).waitFor()
+  await p.getByText('câmera', {exact:true}).waitFor()
   await button('Raporlar').click()
   await pick('Rapor ülkesi','brezilya','BR','🇧🇷')
   await button('Rapor #7').click()
