@@ -778,11 +778,13 @@ func (r *routeRequest) offset() (int, error) {
 	if !r.query.Has("offset") {
 		return 0, nil
 	}
-	n, err := strconv.ParseUint(r.query.Get("offset"), 10, strconv.IntSize-1)
-	if err != nil {
+	raw := r.query.Get("offset")
+	n, err := strconv.Atoi(raw)
+	// Keep the existing unsigned decimal syntax, including leading zeroes.
+	if err != nil || strings.HasPrefix(raw, "+") || strings.HasPrefix(raw, "-") {
 		return 0, invalid("Başlangıç değeri sıfır veya pozitif bir tam sayı olmalı.")
 	}
-	return int(n), nil
+	return n, nil
 }
 
 func (r *routeRequest) limit(fallback, max int) (int, error) {

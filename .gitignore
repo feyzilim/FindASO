@@ -24,3 +24,5 @@ coverage.out
 *.cer
 *.dmg
 *.app/
+/.build/
+/.swiftpm/
