@@ -231,7 +231,18 @@ func TestDifficultyLifecycle(t *testing.T) {
 	assertDB(t, pool, `SELECT count(*)=2 FROM difficulty_samples`)
 	validation, err := os.ReadFile("testdata/difficulty-validation.sql")
 	check(t, err)
-	tag, err := pool.Exec(ctx, string(validation))
+	// psql quotes the two variables for CLI users. Use bound parameters
+	// for the same query when running it directly through pgx.
+	validation = bytes.ReplaceAll(validation, []byte(":'country'"), []byte("$1"))
+	validation = bytes.ReplaceAll(validation, []byte(":'locale'"), []byte("$2"))
+	for _, market := range [][2]string{{"US", "pt-BR"}, {"BR", "en-GB"}} {
+		tag, err := pool.Exec(ctx, string(validation), market[0], market[1])
+		check(t, err)
+		if tag.RowsAffected() != 0 {
+			t.Fatal("unexpected comparison outside selected market", market)
+		}
+	}
+	tag, err := pool.Exec(ctx, string(validation), "br", "pt-BR")
 	check(t, err)
 	if tag.RowsAffected() == 0 {
 		t.Fatal("missing comparison cohorts")
