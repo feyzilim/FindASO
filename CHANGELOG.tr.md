@@ -2,6 +2,11 @@
 
 [English](CHANGELOG.md) · **Türkçe**
 
+## v1.0.2
+
+- Mac’te WebKit’in kelime eklemeyi ve diğer kayıt işlemlerini engellemesine yol açan hata düzeltildi. Yerel sunucu başka kaynaklardan gelen istekleri reddetmeye devam ediyor.
+- Mac paketleme testi artık Apple’a istek göndermeden paketlenen panelden bir kelime ekliyor ve aramanın kuyruğa alındığını geçici veritabanında doğruluyor.
+
 ## v1.0.1
 
 - Aday üretimi tüm kategorilerde ortak uygulama metinlerine ve farklı geliştiricilerin başlıklarından alınan kanıta dayanır.

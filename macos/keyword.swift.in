@@ -1,0 +1,56 @@
+// Test-only executable. Use the same WKWebView and authentication as the app.
+import AppKit
+import WebKit
+
+final class Result: NSObject, WKScriptMessageHandler {
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.body as? String == "saved" else {
+            print("WebKit could not complete the keyword form:", message.body)
+            exit(1)
+        }
+        exit(0)
+    }
+}
+
+let app = NSApplication.shared
+app.setActivationPolicy(.prohibited)
+guard let line = readLine(), let port = Int(line), let token = readLine() else { exit(1) }
+let panel = Panel(port: port, token: token, smoke: true)
+let window = NSWindow(contentRect: panel.view.frame, styleMask: [.titled], backing: .buffered, defer: false)
+window.contentView = panel.view
+let scripts = panel.view.configuration.userContentController
+scripts.add(Result(), contentWorld: .defaultClient, name: "keyword")
+let script = """
+localStorage.setItem('findaso.guide.v1', 'done|US|en-US')
+const finish = stage => window.webkit.messageHandlers.keyword.postMessage(stage)
+const waitFor = async (stage, find) => {
+    const deadline = Date.now() + 10000
+    while (Date.now() < deadline) {
+        if (document.querySelector('.toast.error')) throw stage + ' (panel error)'
+        const value = find()
+        if (value) return value
+        await new Promise(resolve => setTimeout(resolve, 100))
+    }
+    throw stage
+}
+addEventListener('DOMContentLoaded', async () => {
+    try {
+        location.hash = 'searches'
+        const add = await waitFor('New search', () => Array.from(document.querySelectorAll('button'))
+            .find(button => button.textContent.trim() === 'New search'))
+        add.click()
+        const field = await waitFor('keyword input', () => document.querySelector('input[name=term]'))
+        field.value = 'sample notes'
+        field.dispatchEvent(new Event('input', {bubbles: true}))
+        const submit = await waitFor('submit button', () => field.form.querySelector('button[type=submit]:enabled'))
+        submit.click()
+        await waitFor('open saved result', () => !field.isConnected && location.hash.startsWith('#result?id='))
+        finish('saved')
+    } catch (error) { finish(String(error)) }
+})
+"""
+scripts.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart,
+                                   forMainFrameOnly: true, in: .defaultClient))
+DispatchQueue.main.asyncAfter(deadline: .now() + 50) { exit(1) }
+panel.start()
+app.run()

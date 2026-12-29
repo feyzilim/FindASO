@@ -59,7 +59,7 @@ func runTransport(ctx context.Context, p *pgxpool.Pool, s *search.Service, trans
 }
 func server(p *pgxpool.Pool, s *search.Service) (*sdk.Server, error) {
 	a := &adapter{pool: p, s: s, pending: map[string]approval{}}
-	srv := sdk.NewServer(&sdk.Implementation{Name: "findaso", Version: "1.0.1"}, &sdk.ServerOptions{Instructions: instructions})
+	srv := sdk.NewServer(&sdk.Implementation{Name: "findaso", Version: "1.0.2"}, &sdk.ServerOptions{Instructions: instructions})
 	for _, t := range tools {
 		schema := t.schema()
 		raw, e := json.Marshal(schema)

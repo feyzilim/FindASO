@@ -11,7 +11,7 @@ let package = Package(
             name: "FindASO", path: "macos",
             exclude: [
                 "Info.plist", "bench.swift.in", "check.py", "dependencies.sh",
-                "icon.swift.in", "measure.py", "notices.py", "release.sh",
+                "icon.swift.in", "keyword.swift.in", "measure.py", "notices.py", "release.sh",
                 "smoke.py", "source.py", "workload.go.in", "workload.sh"
             ]
         )
