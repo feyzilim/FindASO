@@ -4,14 +4,19 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
 	"findaso/internal/archive"
+	"findaso/internal/httpapi"
+	"findaso/internal/search"
 	"findaso/migrations"
 	"github.com/jackc/pgx/v5"
 )
@@ -54,10 +59,15 @@ func TestDesktopBoundary(t *testing.T) {
 		status              int
 	}{
 		{addr, "", "", 401}, {addr, "", rand.Text(), 401}, {"localhost:23456", "", key, 403},
+		{addr, "null", key, 403}, {addr, "https://example.invalid", key, 403},
 		{addr, "http://127.0.0.1:8080", key, 403}, {addr, "http://" + addr, key, 204},
 	} {
-		for _, path := range []string{"/", "/api/v1/status", "/assets/app.js"} {
-			req := httptest.NewRequest("GET", "http://"+tc.host+path, nil)
+		for _, path := range []string{"/", "/api/v1/status", "/assets/app.js", "/api/v1/searches"} {
+			method := "GET"
+			if path == "/api/v1/searches" {
+				method = "POST"
+			}
+			req := httptest.NewRequest(method, "http://"+tc.host+path, nil)
 			req.Header.Set("Origin", tc.origin)
 			if tc.token != "" {
 				req.SetBasicAuth("findaso", tc.token)
@@ -68,6 +78,61 @@ func TestDesktopBoundary(t *testing.T) {
 				t.Fatal(path, w.Code, tc.status)
 			}
 		}
+	}
+}
+
+// The real panel submits to a fresh database. No workers or Apple client run here.
+func TestDesktopKeyword(t *testing.T) {
+	bin, driver := os.Getenv("FINDASO_TEST_MAC_BIN"), os.Getenv("FINDASO_TEST_WEBKIT")
+	if bin == "" && driver == "" {
+		t.Skip("run with deploy/macos local")
+	}
+	if bin == "" || driver == "" {
+		t.Fatal("missing packaged database or WebKit test driver")
+	}
+	check := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
+	defer cancel()
+	var secret [64]byte
+	rand.Read(secret[:])
+	db := localDB{bin: bin, data: filepath.Join(t.TempDir(), "data"), admin: hex.EncodeToString(secret[:32]), app: hex.EncodeToString(secret[32:])}
+	defer func() { check(db.stop()) }()
+	check(db.start(ctx, true))
+	check(db.prepare(ctx, true))
+	p, err := db.connect(ctx, "openaso", false)
+	check(err)
+	defer p.Close()
+	s, err := search.New(p, nil)
+	check(err)
+	token := rand.Text()
+	server := httptest.NewUnstartedServer(nil)
+	addr := server.Listener.Addr().String()
+	panel := os.DirFS(filepath.Join(bin, "..", "Resources", "panel"))
+	server.Config.Handler = protect(addr, token, httpapi.New(p, s, panel))
+	server.Start()
+	defer server.Close()
+	_, port, err := net.SplitHostPort(addr)
+	check(err)
+	cmd := exec.CommandContext(ctx, driver)
+	cmd.Stdin = strings.NewReader(port + "\n" + token + "\n")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("WebKit keyword submission: %v %s", err, out)
+	}
+	var ok bool
+	check(p.QueryRow(ctx, `SELECT (SELECT count(*) FROM search_runs) = 1
+		AND (SELECT count(*) FROM river_job WHERE kind = 'search_fetch') = 1
+		AND EXISTS (SELECT FROM search_watches w JOIN search_runs r ON r.watch_id = w.id
+			JOIN river_job j ON j.id = r.job_id AND j.kind = 'search_fetch' AND j.state = 'available'
+			WHERE w.term = 'sample notes' AND w.country = 'US' AND w.locale = 'en-US'
+			AND NOT r.auto_lookup AND w.interval_seconds = 0)
+		AND NOT EXISTS (SELECT FROM http_attempts)`).Scan(&ok))
+	if !ok {
+		t.Fatal("expected one queued US search and zero outbound attempts")
 	}
 }
 

@@ -27,7 +27,7 @@ fi
 export FINDASO_REPO="$repo"
 [[ -z $repo || $repo =~ ^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+$ ]] || exit 2
 profile="FindASO Local"
-version=1.0.1
+version=1.0.2
 suffix=local
 bundle=app.openaso.desktop.local
 sign=(--force --options runtime --timestamp=none --sign -)
@@ -89,7 +89,10 @@ done
 codesign "${sign[@]}" "$app"
 codesign --verify --strict --deep "$app"
 go vet ./cmd/... ./internal/... ./migrations/...
-FINDASO_TEST_MAC_BIN="$bin" go test -race -count=1 ./cmd/findaso -run '^Test(Desktop.*|PanelHealthRequiresWorkersEvenWhenHTTPIsLive)$'
+cp macos/keyword.swift.in "$work/main.swift"
+xcrun swiftc -swift-version 5 -target arm64-apple-macos14.0 -module-cache-path "$cache/swift" macos/Panel.swift "$work/main.swift" -o "$work/keyword-test"
+FINDASO_TEST_MAC_BIN="$bin" FINDASO_TEST_WEBKIT="$work/keyword-test" \
+  go test -race -count=1 ./cmd/findaso -run '^Test(Desktop.*|PanelHealthRequiresWorkersEvenWhenHTTPIsLive)$'
 ln -s /Applications "$work/image/Applications"
 file="FindASO-$suffix-macOS-arm64.dmg"
 disk="$work/$file"

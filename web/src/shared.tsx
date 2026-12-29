@@ -134,6 +134,8 @@ export async function api<T = any>(path: string, options: RequestInit = {}): Pro
     ...options,
     headers: { 'Content-Type': 'application/json', 'X-FindASO': '1', ...options.headers },
     mode: 'same-origin',
+    // With the panel's no-referrer policy WebKit otherwise sends Origin: null on writes.
+    referrerPolicy: 'same-origin',
   })
   let data
   try {

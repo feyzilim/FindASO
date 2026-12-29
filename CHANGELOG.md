@@ -2,6 +2,11 @@
 
 **English** · [Türkçe](CHANGELOG.tr.md)
 
+## v1.0.2
+
+- Fixed keyword submissions and other dashboard writes that WebKit could block on Mac. The local server still rejects requests from other origins.
+- Mac packaging now submits a keyword through the bundled dashboard and verifies the queued search in a disposable database without contacting Apple.
+
 ## v1.0.1
 
 - Candidate expansion uses shared metadata and corroboration from independent publishers across categories.
