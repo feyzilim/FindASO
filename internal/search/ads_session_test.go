@@ -515,3 +515,74 @@ func TestAdsSessionUpgradeFrom041(t *testing.T) {
 		})
 	}
 }
+
+func TestAdsSessionUnsupportedStorefrontDoesNotBackoffOrLoop(t *testing.T) {
+	s, ctx := lookupSearchService(t), t.Context()
+	s.Ads.SetSessionKey([]byte("fixture-key-0123456789abcdef0123456789"))
+	check(t, s.Ads.SaveSession(ctx, 42, testAdsCookie))
+	trackedSearch(t, s, apple.Query{Country: "AF", Term: "notes"}, 1, page)
+	trackedSearch(t, s, apple.Query{Country: "US", Term: "notes"}, 1, page)
+	client := &sessionClient{answer: func(q apple.KeywordQuery) (apple.AdsResponse, error) {
+		if q.Country == "AF" {
+			return status(400, `{"requestID":"fixture","status":"error","error":{"errors":[{"messageCode":"INVALID_STOREFRONT","message":"Storefront is not supported","field":"storefronts"}]}}`)(q)
+		}
+		return keywordAnswer(45)(q)
+	}}
+	s.AdsClient = client
+
+	// AF runs first alphabetically (both have 1 term), returns unsupported_storefront 400.
+	// Session must stay healthy with normal 1-minute spacing (not 5-minute retry backoff).
+	check(t, s.SyncAdsSession(ctx))
+	v := sessionState(t, s)
+	if client.calls() != 1 || client.asked[0].Country != "AF" {
+		t.Fatal("expected AF first", client.asked)
+	}
+	if v.State != "active" || v.Health != "active" || v.Failures != 0 || v.LastError != "" || v.NextAt == nil || v.NextAt.After(time.Now().Add(2*time.Minute)) {
+		t.Fatal("unsupported storefront penalized session health or backoff", v)
+	}
+
+	// Next tick advances to US and succeeds.
+	dueNow(t, s)
+	check(t, s.SyncAdsSession(ctx))
+	if client.calls() != 2 || client.asked[1].Country != "US" {
+		t.Fatal("expected US next", client.asked)
+	}
+
+	// Subsequent automatic tick must NOT loop back to AF during sessionMaxAge.
+	dueNow(t, s)
+	check(t, s.SyncAdsSession(ctx))
+	if client.calls() != 2 {
+		t.Fatal("re-attempted unsupported storefront automatically", client.asked)
+	}
+
+	// Manual KeywordTargets for AF remains available.
+	terms, err := KeywordTargets(ctx, s.pool, "AF", sessionMaxAge, 100)
+	check(t, err)
+	if len(terms) != 1 || terms[0] != "notes" {
+		t.Fatal("manual target for AF was hidden", terms)
+	}
+}
+
+func TestAdsSessionPrioritizesLargerUnrunBatches(t *testing.T) {
+	s, ctx := lookupSearchService(t), t.Context()
+	s.Ads.SetSessionKey([]byte("fixture-key-0123456789abcdef0123456789"))
+	check(t, s.Ads.SaveSession(ctx, 42, testAdsCookie))
+	trackedSearch(t, s, apple.Query{Country: "AE", Term: "notes"}, 1, page)
+	for _, term := range []string{"pc gamepad", "wireless gamepad", "gyro controller"} {
+		trackedSearch(t, s, apple.Query{Country: "US", Locale: "en-US", Term: term}, 1, page)
+	}
+	client := &sessionClient{answer: keywordAnswer(50)}
+	s.AdsClient = client
+
+	// Unrun US (3 terms) must run before unrun AE (1 term).
+	check(t, s.SyncAdsSession(ctx))
+	if client.calls() != 1 || client.asked[0].Country != "US" || len(client.asked[0].Terms) != 3 {
+		t.Fatal("expected larger unrun batch US first", client.asked)
+	}
+	// Round-robin fairness still runs AE next.
+	dueNow(t, s)
+	check(t, s.SyncAdsSession(ctx))
+	if client.calls() != 2 || client.asked[1].Country != "AE" {
+		t.Fatal("expected AE second", client.asked)
+	}
+}

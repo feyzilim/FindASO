@@ -85,11 +85,23 @@ const keywordObservations = `
      AND ($1='' OR a.query->>'country'=$1)
      AND ($1<>'' OR h.received_at>=statement_timestamp()-make_interval(secs=>$2))
    GROUP BY 1,2
+ ), unsupported AS (
+   SELECT DISTINCT a.query->>'country' AS country
+   FROM ads_runs a JOIN http_responses h ON h.attempt_id=a.attempt_id
+   WHERE $1='' AND a.state='failed' AND a.query ? 'terms'
+     AND a.error_message='unsupported_storefront'
+     AND h.received_at>=statement_timestamp()-make_interval(secs=>$2)
+     AND NOT EXISTS (
+       SELECT FROM ads_runs ok JOIN http_responses okh ON okh.attempt_id=ok.attempt_id
+       WHERE ok.state='done' AND ok.query ? 'terms' AND ok.row_count>0
+         AND ok.query->>'country'=a.query->>'country'
+         AND okh.received_at>h.received_at
+     )
  ), watched AS (
    SELECT DISTINCT ON (w.country,w.keyword_key) w.country,w.keyword_key,w.term,w.id
    FROM search_watches w WHERE w.keyword_key IS NOT NULL AND w.alias_of IS NULL
      AND octet_length(w.term)<=200 AND ` + searchableWatchTerm + `
-     AND (w.country=$1 OR ($1='' AND w.country NOT IN ('VE','YE')))
+     AND (w.country=$1 OR ($1='' AND w.country NOT IN ('VE','YE') AND NOT EXISTS (SELECT FROM unsupported u WHERE u.country=w.country)))
    ORDER BY w.country,w.keyword_key,w.id
  ), observations AS (
    SELECT w.country,w.term,w.id,w.keyword_key,k.observed_at,greatest(p.seen,k.observed_at) AS seen
@@ -132,7 +144,7 @@ func (s *Service) SyncAdsSession(ctx context.Context) error {
 		   SELECT country,terms,false AS probe FROM batches
 		   UNION ALL SELECT country,terms,true FROM idle
 		 ) work ORDER BY (SELECT max(a.id) FROM ads_runs a WHERE a.query ? 'terms' AND a.query->>'country'=work.country)
-		   NULLS FIRST,country`, "", sessionMaxAge.Seconds(), apple.MaxKeywordTerms, probeDue)
+		   NULLS FIRST,array_length(work.terms,1) DESC,country`, "", sessionMaxAge.Seconds(), apple.MaxKeywordTerms, probeDue)
 		if err != nil {
 			return nil, err
 		}
