@@ -224,16 +224,19 @@ func TestAdsKeywordPopularityIncompleteAndLate(t *testing.T) {
 	}
 }
 
-// Synthetic examples of two Apple Ads denial responses.
+// Synthetic examples of Apple Ads denial responses.
 const (
-	SignedOutBody  = `{"errorMsg":"User is not logged in. Please Refresh","errorCode":"403","internalErrorCode":"REFRESH"}`
-	NoOwnedAppBody = `{"requestID":"fixture","status":"error","error":{"errors":[{"messageCode":"NO_USER_OWNED_APPS_FOUND_CODE","message":"No user owned apps found","field":""}]}}`
+	SignedOutBody             = `{"errorMsg":"User is not logged in. Please Refresh","errorCode":"403","internalErrorCode":"REFRESH"}`
+	NoOwnedAppBody            = `{"requestID":"fixture","status":"error","error":{"errors":[{"messageCode":"NO_USER_OWNED_APPS_FOUND_CODE","message":"No user owned apps found","field":""}]}}`
+	UnsupportedStorefrontBody = `{"requestID":"fixture","status":"error","error":{"errors":[{"messageCode":"INVALID_STOREFRONT","message":"Storefront is not supported","field":"storefronts"}]}}`
+	StorefrontFieldOnlyBody   = `{"requestID":"fixture","status":"error","error":{"errors":[{"messageCode":"INVALID_DATA","message":"Invalid value","field":"storefronts[0]"}]}}`
 )
 
 func TestAdsKeywordRefusal(t *testing.T) {
 	for body, want := range map[string]string{
 		SignedOutBody: "signed_out", NoOwnedAppBody: "no_owned_app",
-		``: "", `<html>`: "", `{"error":{"errors":[{"messageCode":"OTHER"}]}}`: "", `[]`: "",
+		UnsupportedStorefrontBody: "unsupported_storefront", StorefrontFieldOnlyBody: "unsupported_storefront",
+		``: "", `<html>`: "", `{"error":{"errors":[{"messageCode":"OTHER","field":"terms"}]}}`: "", `{"error":"x"}`: "", `[]`: "",
 	} {
 		if got := AdsKeywordRefusal([]byte(body)); got != want {
 			t.Fatal(body, got)

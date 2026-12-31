@@ -83,14 +83,16 @@ func (q KeywordQuery) Body() ([]byte, error) {
 	return bytes.TrimSpace(buf.Bytes()), err
 }
 
-// AdsKeywordRefusal distinguishes missing authentication from app ownership
-// errors. Unknown 403 responses remain unclassified.
+// AdsKeywordRefusal distinguishes missing authentication, app ownership
+// errors, and unsupported storefronts. Unknown 400/403 responses remain
+// unclassified.
 func AdsKeywordRefusal(body []byte) string {
 	var page struct {
 		InternalErrorCode string `json:"internalErrorCode"`
 		Error             struct {
 			Errors []struct {
 				MessageCode string `json:"messageCode"`
+				Field       string `json:"field"`
 			} `json:"errors"`
 		} `json:"error"`
 	}
@@ -103,6 +105,10 @@ func AdsKeywordRefusal(body []byte) string {
 	for _, e := range page.Error.Errors {
 		if e.MessageCode == "NO_USER_OWNED_APPS_FOUND_CODE" {
 			return "no_owned_app"
+		}
+		if strings.Contains(strings.ToLower(e.Field), "storefront") ||
+			strings.Contains(strings.ToUpper(e.MessageCode), "STOREFRONT") {
+			return "unsupported_storefront"
 		}
 	}
 	return ""

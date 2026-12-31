@@ -207,7 +207,7 @@ func (c *capture) AdsKeywordPopularity(ctx context.Context, cookie string, q app
 	c.called = true
 	r, err := c.client.AdsKeywordPopularity(ctx, cookie, q)
 	c.cookies, c.refusal = r.Cookies, ""
-	if r.Status == 403 {
+	if r.Status == 400 || r.Status == 403 {
 		c.refusal = apple.AdsKeywordRefusal(r.Body)
 	}
 	return r, err
@@ -394,6 +394,14 @@ func (s *Service) SyncSession(ctx context.Context, client KeywordFetcher,
 	media, _, _ := strings.Cut(contentType, ";")
 	html503 = code == 503 && strings.EqualFold(strings.TrimSpace(media), "text/html")
 	switch {
+	case code == 400 && seen.refusal == "unsupported_storefront":
+		// Apple accepted the session and reported that this storefront is not
+		// supported for keyword popularity. Mark the run so automatic sync
+		// cools down this storefront without penalizing session health.
+		write, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+		_, _ = s.pool.Exec(write, `UPDATE ads_runs SET error_message='unsupported_storefront' WHERE id=$1 AND state='failed'`, t.RunID)
+		cancel()
+		return later(&t.RunID)
 	case code == 403 && seen.refusal == "no_owned_app":
 		// Apple accepted the session and refused the app. Asking again
 		// changes nothing until the app id or the signed-in account does.
